@@ -25,13 +25,6 @@ MDBoxLayout:
                 halign: "center"
 
         MDScreen:
-            name: "catalog"
-
-            MDLabel:
-                text: "Catalog"
-                halign: "center"
-
-        MDScreen:
             name: "settings"
 
             MDLabel:
@@ -58,15 +51,7 @@ MDBoxLayout:
 
             MDNavigationItemLabel:
                 text: "Build"
-
-        MDNavigationItem:
-
-            MDNavigationItemIcon:
-                icon: "package-variant"
-
-            MDNavigationItemLabel:
-                text: "Catalog"
-
+                
         MDNavigationItem:
 
             MDNavigationItemIcon:
