@@ -93,8 +93,7 @@ CREATE TABLE public.gpu (
     memory_type             text,
     memory_bus_bits         integer,
     memory_bandwidth_gbps   numeric(8,2),
-    display_outputs         jsonb,
-    recommended_resolution  text
+    display_outputs         jsonb
 );
 
 -- ---------------------------------------------------------------

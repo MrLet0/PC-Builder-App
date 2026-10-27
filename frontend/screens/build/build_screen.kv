@@ -1,3 +1,4 @@
+
 <BuildScreen>:
     md_bg_color: self.theme_cls.backgroundColor
 
@@ -40,300 +41,410 @@
                 theme_text_color: "Secondary"
                 adaptive_height: True
 
-        # Список комплектующих
+        # Единственный непосредственный дочерний элемент ScrollView
         MDScrollView:
             do_scroll_x: False
 
             MDBoxLayout:
                 orientation: "vertical"
-                adaptive_height: True
                 spacing: "8dp"
                 padding: "0dp", "4dp"
+                adaptive_height: True
 
-                # CPU
-                MDCard:
-                    style: "outlined"
-                    size_hint_y: None
-                    height: "66dp"
-                    radius: "12dp"
-                    on_release: root.on_category_press("cpu")
+                # Обычная сборка: 8 комплектующих
+                MDBoxLayout:
+                    id: main_content
+                    orientation: "vertical"
+                    spacing: "8dp"
+                    adaptive_height: True
+                    opacity: 1 if root.mode == "main" else 0
+                    disabled: root.mode != "main"
+                    height: self.minimum_height if root.mode == "main" else 0
 
-                    MDBoxLayout:
-                        padding: "12dp"
-                        spacing: "12dp"
-
-                        MDIcon:
-                            icon: "cpu-64-bit"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
-
-                        MDBoxLayout:
-                            orientation: "vertical"
-                            spacing: "2dp"
-
-                            MDLabel:
-                                text: "CPU"
-                                adaptive_height: True
-
-                            MDLabel:
-                                text: "Не выбрано"
-                                theme_text_color: "Secondary"
-                                font_size: "14sp"
-                                adaptive_height: True
-
-                        MDIcon:
-                            icon: "chevron-right"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
-
-                # GPU
-                MDCard:
-                    style: "outlined"
-                    size_hint_y: None
-                    height: "66dp"
-                    radius: "12dp"
-                    on_release: root.on_category_press("gpu")
-
-                    MDBoxLayout:
-                        padding: "12dp"
-                        spacing: "12dp"
-
-                        MDIcon:
-                            icon: "expansion-card"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
+                    # CPU
+                    MDCard:
+                        style: "outlined"
+                        size_hint_y: None
+                        height: "66dp"
+                        radius: "12dp"
+                        on_release: root.on_category_press("cpu")
 
                         MDBoxLayout:
-                            orientation: "vertical"
-                            spacing: "2dp"
+                            padding: "12dp"
+                            spacing: "12dp"
 
-                            MDLabel:
-                                text: "GPU"
-                                adaptive_height: True
+                            MDIcon:
+                                icon: "cpu-64-bit"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
 
-                            MDLabel:
-                                text: "Не выбрано"
-                                theme_text_color: "Secondary"
-                                font_size: "14sp"
-                                adaptive_height: True
+                            MDBoxLayout:
+                                orientation: "vertical"
+                                spacing: "2dp"
 
-                        MDIcon:
-                            icon: "chevron-right"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
+                                MDLabel:
+                                    text: "CPU"
+                                    adaptive_height: True
 
-                # Motherboard
-                MDCard:
-                    style: "outlined"
-                    size_hint_y: None
-                    height: "66dp"
-                    radius: "12dp"
-                    on_release: root.on_category_press("motherboard")
+                                MDLabel:
+                                    id: cpu_selected
+                                    text: "Не выбрано"
+                                    theme_text_color: "Secondary"
+                                    font_size: "14sp"
+                                    adaptive_height: True
 
-                    MDBoxLayout:
-                        padding: "12dp"
-                        spacing: "12dp"
+                            MDIcon:
+                                icon: "chevron-right"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
 
-                        MDIcon:
-                            icon: "developer-board"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
-
-                        MDBoxLayout:
-                            orientation: "vertical"
-                            spacing: "2dp"
-
-                            MDLabel:
-                                text: "Motherboard"
-                                adaptive_height: True
-
-                            MDLabel:
-                                text: "Не выбрано"
-                                theme_text_color: "Secondary"
-                                font_size: "14sp"
-                                adaptive_height: True
-
-                        MDIcon:
-                            icon: "chevron-right"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
-
-                # RAM
-                MDCard:
-                    style: "outlined"
-                    size_hint_y: None
-                    height: "66dp"
-                    radius: "12dp"
-                    on_release: root.on_category_press("ram")
-
-                    MDBoxLayout:
-                        padding: "12dp"
-                        spacing: "12dp"
-
-                        MDIcon:
-                            icon: "memory"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
+                    # GPU
+                    MDCard:
+                        style: "outlined"
+                        size_hint_y: None
+                        height: "66dp"
+                        radius: "12dp"
+                        on_release: root.on_category_press("gpu")
 
                         MDBoxLayout:
-                            orientation: "vertical"
-                            spacing: "2dp"
+                            padding: "12dp"
+                            spacing: "12dp"
 
-                            MDLabel:
-                                text: "RAM"
-                                adaptive_height: True
+                            MDIcon:
+                                icon: "expansion-card"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
 
-                            MDLabel:
-                                text: "Не выбрано"
-                                theme_text_color: "Secondary"
-                                font_size: "14sp"
-                                adaptive_height: True
+                            MDBoxLayout:
+                                orientation: "vertical"
+                                spacing: "2dp"
 
-                        MDIcon:
-                            icon: "chevron-right"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
+                                MDLabel:
+                                    text: "GPU"
+                                    adaptive_height: True
 
-                # Storage
-                MDCard:
-                    style: "outlined"
-                    size_hint_y: None
-                    height: "66dp"
-                    radius: "12dp"
-                    on_release: root.on_category_press("storage")
+                                MDLabel:
+                                    id: gpu_selected
+                                    text: "Не выбрано"
+                                    theme_text_color: "Secondary"
+                                    font_size: "14sp"
+                                    adaptive_height: True
 
-                    MDBoxLayout:
-                        padding: "12dp"
-                        spacing: "12dp"
+                            MDIcon:
+                                icon: "chevron-right"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
 
-                        MDIcon:
-                            icon: "harddisk"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
-
-                        MDBoxLayout:
-                            orientation: "vertical"
-                            spacing: "2dp"
-
-                            MDLabel:
-                                text: "Storage"
-                                adaptive_height: True
-
-                            MDLabel:
-                                text: "Не выбрано"
-                                theme_text_color: "Secondary"
-                                font_size: "14sp"
-                                adaptive_height: True
-
-                        MDIcon:
-                            icon: "chevron-right"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
-
-                # PSU
-                MDCard:
-                    style: "outlined"
-                    size_hint_y: None
-                    height: "66dp"
-                    radius: "12dp"
-                    on_release: root.on_category_press("psu")
-
-                    MDBoxLayout:
-                        padding: "12dp"
-                        spacing: "12dp"
-
-                        MDIcon:
-                            icon: "lightning-bolt"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
+                    # Motherboard
+                    MDCard:
+                        style: "outlined"
+                        size_hint_y: None
+                        height: "66dp"
+                        radius: "12dp"
+                        on_release: root.on_category_press("motherboard")
 
                         MDBoxLayout:
-                            orientation: "vertical"
-                            spacing: "2dp"
+                            padding: "12dp"
+                            spacing: "12dp"
 
-                            MDLabel:
-                                text: "PSU"
-                                adaptive_height: True
+                            MDIcon:
+                                icon: "developer-board"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
 
-                            MDLabel:
-                                text: "Не выбрано"
-                                theme_text_color: "Secondary"
-                                font_size: "14sp"
-                                adaptive_height: True
+                            MDBoxLayout:
+                                orientation: "vertical"
+                                spacing: "2dp"
 
-                        MDIcon:
-                            icon: "chevron-right"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
+                                MDLabel:
+                                    text: "Motherboard"
+                                    adaptive_height: True
 
-                # Case
-                MDCard:
-                    style: "outlined"
-                    size_hint_y: None
-                    height: "66dp"
-                    radius: "12dp"
-                    on_release: root.on_category_press("case")
+                                MDLabel:
+                                    id: motherboard_selected
+                                    text: "Не выбрано"
+                                    theme_text_color: "Secondary"
+                                    font_size: "14sp"
+                                    adaptive_height: True
 
-                    MDBoxLayout:
-                        padding: "12dp"
-                        spacing: "12dp"
+                            MDIcon:
+                                icon: "chevron-right"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
 
-                        MDIcon:
-                            icon: "desktop-tower-monitor"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
-
-                        MDBoxLayout:
-                            orientation: "vertical"
-                            spacing: "2dp"
-
-                            MDLabel:
-                                text: "Case"
-                                adaptive_height: True
-
-                            MDLabel:
-                                text: "Не выбрано"
-                                theme_text_color: "Secondary"
-                                font_size: "14sp"
-                                adaptive_height: True
-
-                        MDIcon:
-                            icon: "chevron-right"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
-
-                # Cooler
-                MDCard:
-                    style: "outlined"
-                    size_hint_y: None
-                    height: "66dp"
-                    radius: "12dp"
-                    on_release: root.on_category_press("cooler")
-
-                    MDBoxLayout:
-                        padding: "12dp"
-                        spacing: "12dp"
-
-                        MDIcon:
-                            icon: "fan"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
+                    # RAM
+                    MDCard:
+                        style: "outlined"
+                        size_hint_y: None
+                        height: "66dp"
+                        radius: "12dp"
+                        on_release: root.on_category_press("ram")
 
                         MDBoxLayout:
-                            orientation: "vertical"
-                            spacing: "2dp"
+                            padding: "12dp"
+                            spacing: "12dp"
+
+                            MDIcon:
+                                icon: "memory"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
+
+                            MDBoxLayout:
+                                orientation: "vertical"
+                                spacing: "2dp"
+
+                                MDLabel:
+                                    text: "RAM"
+                                    adaptive_height: True
+
+                                MDLabel:
+                                    id: ram_selected
+                                    text: "Не выбрано"
+                                    theme_text_color: "Secondary"
+                                    font_size: "14sp"
+                                    adaptive_height: True
+
+                            MDIcon:
+                                icon: "chevron-right"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
+
+                    # Storage
+                    MDCard:
+                        style: "outlined"
+                        size_hint_y: None
+                        height: "66dp"
+                        radius: "12dp"
+                        on_release: root.on_category_press("storage")
+
+                        MDBoxLayout:
+                            padding: "12dp"
+                            spacing: "12dp"
+
+                            MDIcon:
+                                icon: "harddisk"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
+
+                            MDBoxLayout:
+                                orientation: "vertical"
+                                spacing: "2dp"
+
+                                MDLabel:
+                                    text: "Storage"
+                                    adaptive_height: True
+
+                                MDLabel:
+                                    id: storage_selected
+                                    text: "Не выбрано"
+                                    theme_text_color: "Secondary"
+                                    font_size: "14sp"
+                                    adaptive_height: True
+
+                            MDIcon:
+                                icon: "chevron-right"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
+
+                    # PSU
+                    MDCard:
+                        style: "outlined"
+                        size_hint_y: None
+                        height: "66dp"
+                        radius: "12dp"
+                        on_release: root.on_category_press("psu")
+
+                        MDBoxLayout:
+                            padding: "12dp"
+                            spacing: "12dp"
+
+                            MDIcon:
+                                icon: "lightning-bolt"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
+
+                            MDBoxLayout:
+                                orientation: "vertical"
+                                spacing: "2dp"
+
+                                MDLabel:
+                                    text: "PSU"
+                                    adaptive_height: True
+
+                                MDLabel:
+                                    id: psu_selected
+                                    text: "Не выбрано"
+                                    theme_text_color: "Secondary"
+                                    font_size: "14sp"
+                                    adaptive_height: True
+
+                            MDIcon:
+                                icon: "chevron-right"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
+
+                    # Case
+                    MDCard:
+                        style: "outlined"
+                        size_hint_y: None
+                        height: "66dp"
+                        radius: "12dp"
+                        on_release: root.on_category_press("case")
+
+                        MDBoxLayout:
+                            padding: "12dp"
+                            spacing: "12dp"
+
+                            MDIcon:
+                                icon: "desktop-tower-monitor"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
+
+                            MDBoxLayout:
+                                orientation: "vertical"
+                                spacing: "2dp"
+
+                                MDLabel:
+                                    text: "Case"
+                                    adaptive_height: True
+
+                                MDLabel:
+                                    id: case_selected
+                                    text: "Не выбрано"
+                                    theme_text_color: "Secondary"
+                                    font_size: "14sp"
+                                    adaptive_height: True
+
+                            MDIcon:
+                                icon: "chevron-right"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
+
+                    # Cooler
+                    MDCard:
+                        style: "outlined"
+                        size_hint_y: None
+                        height: "66dp"
+                        radius: "12dp"
+                        on_release: root.on_category_press("cooler")
+
+                        MDBoxLayout:
+                            padding: "12dp"
+                            spacing: "12dp"
+
+                            MDIcon:
+                                icon: "fan"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
+
+                            MDBoxLayout:
+                                orientation: "vertical"
+                                spacing: "2dp"
+
+                                MDLabel:
+                                    text: "Cooler"
+                                    adaptive_height: True
+
+                                MDLabel:
+                                    id: cooler_selected
+                                    text: "Не выбрано"
+                                    theme_text_color: "Secondary"
+                                    font_size: "14sp"
+                                    adaptive_height: True
+
+                            MDIcon:
+                                icon: "chevron-right"
+                                adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
+
+                # Выбор типа комплектующего
+                MDBoxLayout:
+                    id: subtype_content
+                    orientation: "vertical"
+                    spacing: "8dp"
+                    adaptive_height: True
+                    opacity: 1 if root.mode != "main" else 0
+                    disabled: root.mode == "main"
+                    height: self.minimum_height if root.mode != "main" else 0
+
+                    MDIconButton:
+                        icon: "arrow-left"
+                        on_release: root.back_to_main()
+                        adaptive_size: True
+
+                    MDLabel:
+                        text: "Выберите тип накопителя" if root.mode == "storage" else "Выберите тип охлаждения"
+                        adaptive_height: True
+
+                    # Типы накопителей
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "8dp"
+                        adaptive_height: True
+                        opacity: 1 if root.mode == "storage" else 0
+                        disabled: root.mode != "storage"
+                        height: self.minimum_height if root.mode == "storage" else 0
+
+                        MDCard:
+                            style: "outlined"
+                            size_hint_y: None
+                            height: "56dp"
+                            radius: "12dp"
+                            on_release: root.on_subtype_press("sata-ssd")
 
                             MDLabel:
-                                text: "Cooler"
-                                adaptive_height: True
+                                text: "SATA SSD"
+                                halign: "center"
+
+                        MDCard:
+                            style: "outlined"
+                            size_hint_y: None
+                            height: "56dp"
+                            radius: "12dp"
+                            on_release: root.on_subtype_press("m2-ssd")
 
                             MDLabel:
-                                text: "Не выбрано"
-                                theme_text_color: "Secondary"
-                                font_size: "14sp"
-                                adaptive_height: True
+                                text: "M.2 SSD"
+                                halign: "center"
 
-                        MDIcon:
-                            icon: "chevron-right"
-                            adaptive_size: True
-                            pos_hint: {"center_y": 0.5}
+                        MDCard:
+                            style: "outlined"
+                            size_hint_y: None
+                            height: "56dp"
+                            radius: "12dp"
+                            on_release: root.on_subtype_press("hdd")
+
+                            MDLabel:
+                                text: "HDD"
+                                halign: "center"
+
+                    # Типы охлаждения
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "8dp"
+                        adaptive_height: True
+                        opacity: 1 if root.mode == "cooler" else 0
+                        disabled: root.mode != "cooler"
+                        height: self.minimum_height if root.mode == "cooler" else 0
+
+                        MDCard:
+                            style: "outlined"
+                            size_hint_y: None
+                            height: "56dp"
+                            radius: "12dp"
+                            on_release: root.on_subtype_press("air-cooler")
+
+                            MDLabel:
+                                text: "Воздушное охлаждение"
+                                halign: "center"
+
+                        MDCard:
+                            style: "outlined"
+                            size_hint_y: None
+                            height: "56dp"
+                            radius: "12dp"
+                            on_release: root.on_subtype_press("aio-cooler")
+
+                            MDLabel:
+                                text: "СЖО"
+                                halign: "center"

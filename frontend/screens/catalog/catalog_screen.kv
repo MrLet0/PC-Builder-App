@@ -1,0 +1,44 @@
+<CatalogScreen>:
+    md_bg_color: self.theme_cls.backgroundColor
+
+    MDBoxLayout:
+        orientation: "vertical"
+        padding: "16dp"
+        spacing: "8dp"
+
+        MDBoxLayout:
+            adaptive_height: True
+            spacing: "8dp"
+
+            MDIconButton:
+                icon: "arrow-left"
+                on_release: app.back_to_build()
+
+            MDLabel:
+                text: "Каталог комплектующих"
+                font_style: "Title"
+                adaptive_height: True
+
+        MDLabel:
+            id: status_label
+            text: "Выберите комплектующее"
+            theme_text_color: "Secondary"
+            adaptive_height: True
+
+        MDScrollView:
+            do_scroll_x: False
+
+            MDBoxLayout:
+                id: items_container
+                orientation: "vertical"
+                adaptive_height: True
+                spacing: "8dp"
+                padding: "0dp", "4dp"
+
+#        MDButton:
+#            style: "outlined"
+#            pos_hint: {"center_x": 0.5}
+#            on_release: root.load_more()
+#
+#            MDButtonText:
+#                text: "Загрузить ещё"
