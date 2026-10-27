@@ -50,7 +50,6 @@ def get_catalog(
         )
 
     try:
-        # Читаем описание существующей таблицы из PostgreSQL.
         metadata = MetaData()
         table = Table(
             table_name,
