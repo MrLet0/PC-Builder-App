@@ -1,87 +1,39 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.encoders import jsonable_encoder
-from sqlalchemy import MetaData, Table, func, select
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+from app.api.dependencies import get_db
+from app.repositories.catalog_repository import CatalogRepository
+from app.schemas import CatalogResponse, PaginationResponse
 
-from app.db.session import SessionLocal
+router = APIRouter(prefix="/api/v1/catalog", tags=["Catalog"])
 
-
-router = APIRouter(
-    prefix="/api/v1",
-    tags=["Catalog"],
-)
-
-
-CATALOG_TABLES = {
-    "cpus": "cpu",
-    "gpus": "gpu",
-    "motherboards": "motherboard",
-    "ram": "ram",
-    "storage": "storage",
-    "psus": "psu",
-    "air-coolers": "air_cooler",
-    "aio-coolers": "aio_cooler",
-    "cases": "pc_case",
+CATALOG_MAPPING = {
+    "cpus": "cpu", "gpus": "gpu", "motherboards": "motherboard",
+    "ram": "ram", "storage": "storage", "psus": "psu",
+    "air-coolers": "air_cooler", "aio-coolers": "aio_cooler", "cases": "case"
 }
 
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-@router.get("/catalog/{category}")
+@router.get("/{category}", response_model=CatalogResponse)
 def get_catalog(
     category: str,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    search: str | None = Query(default=None, max_length=100),
+    sort_by: str | None = Query(default=None, max_length=50),
+    order: str = Query(default="asc", pattern="^(asc|desc)$"),
     db: Session = Depends(get_db),
 ):
-    table_name = CATALOG_TABLES.get(category)
-
-    if table_name is None:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Unknown catalog category: {category}",
-        )
-
+    internal_category = CATALOG_MAPPING.get(category)
+    if internal_category is None:
+        raise HTTPException(status_code=404, detail=f"Unknown category: {category}")
+    catalog_repo = CatalogRepository(db)
     try:
-        metadata = MetaData()
-        table = Table(
-            table_name,
-            metadata,
-            autoload_with=db.get_bind(),
+        items, total = catalog_repo.get_by_category(internal_category, limit, offset, search, sort_by, order)
+        items_dict = [{k: v for k, v in item.__dict__.items() if not k.startswith("_")} for item in items]
+        return CatalogResponse(
+            category=category,
+            items=items_dict,
+            pagination=PaginationResponse(total=total, limit=limit, offset=offset),
         )
-
-        total = db.scalar(
-            select(func.count()).select_from(table)
-        )
-
-        statement = (
-            select(table)
-            .order_by(table.c.id)
-            .limit(limit)
-            .offset(offset)
-        )
-
-        rows = db.execute(statement).mappings().all()
-
-        return jsonable_encoder({
-            "category": category,
-            "items": [dict(row) for row in rows],
-            "pagination": {
-                "total": total or 0,
-                "limit": limit,
-                "offset": offset,
-            },
-        })
-
-    except SQLAlchemyError:
-        raise HTTPException(
-            status_code=503,
-            detail="Failed to retrieve catalog from database",
-        )
+    except Exception:
+        raise HTTPException(status_code=500, detail="Failed to retrieve catalog")

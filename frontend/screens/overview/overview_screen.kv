@@ -1,17 +1,105 @@
 
 <OverviewScreen>:
+    md_bg_color: self.theme_cls.backgroundColor
+
     MDBoxLayout:
         orientation: "vertical"
-        padding: "24dp"
-        spacing: "16dp"
+        spacing: "8dp"
+        padding: "16dp"
 
-        MDLabel:
-            text: "Overview"
-            halign: "center"
-            font_size: "28sp"
-            bold: True
-
-        MDLabel:
-            text: "Добро пожаловать в PC Builder App"
-            halign: "center"
+        # Заголовок
+        MDBoxLayout:
             adaptive_height: True
+            spacing: "10dp"
+
+            MDIcon:
+                icon: "desktop-tower-monitor"
+                theme_text_color: "Custom"
+                text_color: 0.2, 0.55, 1, 1
+                font_size: "30sp"
+                adaptive_size: True
+
+            MDLabel:
+                text: "PC Builder"
+                bold: True
+                adaptive_height: True
+                pos_hint: {"center_y": 0.5}
+
+        # Название экрана
+        MDBoxLayout:
+            orientation: "vertical"
+            adaptive_height: True
+            spacing: "2dp"
+
+            MDLabel:
+                text: "Overview"
+                font_style: "Headline"
+                adaptive_height: True
+
+            MDLabel:
+                text: "Визуализация сборки и проверка совместимости"
+                theme_text_color: "Secondary"
+                adaptive_height: True
+
+        # Canvas для визуализации
+        MDCard:
+            style: "outlined"
+            size_hint_y: None
+            height: "300dp"
+            radius: "12dp"
+
+            FloatLayout:
+                id: canvas_widget
+
+        # Кнопка проверки
+        MDButton:
+            style: "elevated"
+            size_hint_y: None
+            height: "48dp"
+            on_release: root.check_compatibility()
+
+            MDButtonText:
+                text: "Проверить совместимость"
+                font_style: "Label"
+
+        # Статус
+        MDCard:
+            style: "outlined"
+            size_hint_y: None
+            height: "56dp"
+            radius: "12dp"
+            padding: "12dp"
+
+            MDLabel:
+                text: root.compatibility_summary
+                adaptive_height: True
+                theme_text_color: "Secondary"
+
+        # Слайдер для деталей
+        MDButton:
+            style: "text"
+            size_hint_y: None
+            height: "36dp"
+            on_release: root.toggle_details()
+
+            MDButtonText:
+                text: "▲ Подробности" if root.details_height > 0 else "▼ Подробности"
+
+        # Детали совместимости
+        MDCard:
+            style: "outlined"
+            size_hint_y: None
+            height: root.details_height
+            radius: "12dp"
+            padding: "12dp"
+            opacity: 1 if root.details_height > 0 else 0
+
+            MDScrollView:
+                do_scroll_x: False
+
+                MDLabel:
+                    id: details_label
+                    text: ""
+                    adaptive_height: True
+                    theme_text_color: "Secondary"
+                    font_size: "14sp"

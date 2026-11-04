@@ -1,0 +1,219 @@
+# PC Builder API
+
+Backend для мобильного приложения PC Builder с авторизацией и проверкой совместимости комплектующих.
+
+## 🚀 Быстрый старт
+
+### Требования
+- Python 3.12+
+- PostgreSQL 18
+- Виртуальное окружение `.mac-venv`
+
+### Установка зависимостей
+```bash
+source ../.mac-venv/bin/activate
+pip install -r ../requirements.txt
+```
+
+### Настройка базы данных
+1. Убедитесь что PostgreSQL запущен
+2. Создайте базу данных `catalog`
+3. Скопируйте `.env.example` в `.env` и настройте параметры
+
+### Запуск сервера
+```bash
+python -m uvicorn app.main:app --reload --port 8000
+```
+
+API будет доступно на `http://127.0.0.1:8000`
+Swagger документация: `http://127.0.0.1:8000/docs`
+
+### Запуск тестов
+```bash
+./run_tests.sh
+```
+
+## 📁 Структура проекта
+
+```
+backend/
+├── app/
+│   ├── api/
+│   │   ├── dependencies.py      # Зависимости FastAPI (get_db, get_current_user)
+│   │   └── routes/              # API endpoints
+│   │       ├── auth.py          # Регистрация/вход
+│   │       ├── builds.py        # CRUD сборок
+│   │       ├── catalog.py       # Каталог комплектующих
+│   │       └── compatibility.py # Проверка совместимости
+│   ├── core/
+│   │   └── config.py            # Настройки из .env
+│   ├── db/
+│   │   └── session.py           # Подключение к БД
+│   ├── models/                  # ORM модели SQLAlchemy
+│   │   ├── user.py
+│   │   ├── build.py
+│   │   ├── build_component.py
+│   │   └── catalog.py           # 9 моделей каталога
+│   ├── repositories/            # Слой работы с БД
+│   │   ├── user_repository.py
+│   │   ├── build_repository.py
+│   │   └── catalog_repository.py
+│   ├── schemas/                 # Pydantic схемы валидации
+│   │   ├── user.py
+│   │   ├── build.py
+│   │   └── __init__.py          # Общие схемы
+│   ├── services/                # Бизнес-логика
+│   │   ├── auth_service.py
+│   │   ├── build_service.py
+│   │   └── compatibility_service.py  # Движок проверки
+│   ├── utils/
+│   │   └── security.py          # JWT, хеширование паролей
+│   └── main.py                  # Главный файл приложения
+├── tests/
+│   └── test_api.py              # 12 автотестов
+└── run_tests.sh                 # Скрипт запуска тестов
+```
+
+## 🗄️ База данных
+
+### Таблицы (12 штук)
+
+**Пользователи и сборки:**
+- `users` - пользователи
+- `builds` - сборки ПК
+- `build_components` - связь N:M между сборками и комплектующими
+
+**Каталог комплектующих (9 таблиц):**
+- `cpu` - процессоры
+- `gpu` - видеокарты
+- `motherboard` - материнские платы
+- `ram` - оперативная память
+- `storage` - накопители
+- `psu` - блоки питания
+- `pc_case` - корпуса
+- `air_cooler` - воздушные кулеры
+- `aio_cooler` - жидкостные СВО
+
+### Связи
+- `users` → `builds` (1:N) с CASCADE
+- `builds` ↔ `components` (N:M через build_components)
+
+## 🔐 Авторизация
+
+JWT токены с Bearer авторизацией:
+- Регистрация: `POST /api/v1/auth/register`
+- Вход: `POST /api/v1/auth/login`
+- Защищенные endpoints требуют заголовок `Authorization: Bearer <token>`
+
+## 🔧 API Endpoints
+
+### Авторизация
+- `POST /api/v1/auth/register` - регистрация
+- `POST /api/v1/auth/login` - вход
+
+### Сборки (требуется авторизация)
+- `GET /api/v1/builds` - список сборок пользователя
+- `POST /api/v1/builds` - создать сборку
+- `GET /api/v1/builds/{id}` - получить сборку
+- `PUT /api/v1/builds/{id}` - обновить сборку
+- `DELETE /api/v1/builds/{id}` - удалить сборку
+
+### Каталог
+- `GET /api/v1/catalog/{category}` - список комплектующих
+  - Параметры: `limit`, `offset`, `search`, `sort_by`, `order`
+  - Категории: `cpus`, `gpus`, `motherboards`, `ram`, `storage`, `psus`, `cases`, `air-coolers`, `aio-coolers`
+
+### Совместимость
+- `POST /api/v1/compatibility/check` - проверка совместимости
+  - Возвращает статус для каждого компонента: `compatible`, `warning`, `incompatible`
+
+### Система
+- `GET /api/v1/health` - статус API
+- `GET /api/v1/health/db` - статус подключения к БД
+
+## ✅ Выполненные требования
+
+### Кейс 2: API (100%)
+- ✅ Версионирование `/api/v1/`
+- ✅ Отдельные Pydantic схемы create/update/response
+- ✅ Валидация типов и полей
+- ✅ HTTP коды: 200, 201, 204, 401, 403, 404, 409, 422
+- ✅ Обработка ошибок без раскрытия исключений
+- ✅ Swagger документация
+
+### Кейс 3: PostgreSQL (100%)
+- ✅ 12 таблиц (требовалось 7+)
+- ✅ Связи 1:N и N:M
+- ✅ PK, FK, UNIQUE, NOT NULL, CHECK
+- ✅ Каскадное удаление
+- ✅ Нормализация
+- ✅ Индексы
+- ✅ Начальные данные
+
+### Кейс 4: ORM (100%)
+- ✅ SQLAlchemy декларативные модели
+- ✅ Mapped, mapped_column
+- ✅ relationships, FK
+- ✅ Session через Depends
+- ✅ CRUD через repositories
+- ✅ Условия, сортировка, limit/offset
+- ✅ commit()/rollback()
+- ✅ joinedload()
+- ✅ Разделение ORM и Pydantic
+- ✅ Защита от SQL-инъекций
+
+### Кейс 5: Архитектура (100%)
+- ✅ Слои: routes → services → repositories → models
+- ✅ Session через Depends
+- ✅ Конфиг в .env
+- ✅ Обработка исключений
+- ✅ 12 автотестов (требовалось 5+)
+
+### Кейс 6: Безопасность (100%)
+- ✅ JWT токены
+- ✅ Хеширование паролей (bcrypt)
+- ✅ Валидация email/пароля
+- ✅ Проверка уникальности при регистрации
+- ✅ UNIQUE в БД
+- ✅ Authorization: Bearer
+- ✅ 401, 403 без лишних деталей
+- ✅ Секреты в .env
+- ✅ .env.example
+
+## 🧪 Тесты
+
+12 автоматических тестов:
+- Health check
+- Регистрация (успех, дубликат email, несовпадение паролей)
+- Вход (успех, неверный пароль)
+- CRUD сборок (create, read, update, delete)
+- Проверка авторизации
+
+Все тесты проверяют реальное сохранение в БД (SQLite для тестов).
+
+## 🔄 Проверка совместимости
+
+Движок анализирует:
+- CPU ↔ Motherboard (сокет, тип памяти)
+- RAM ↔ Motherboard (тип, частота)
+- GPU ↔ Case (длина)
+- Cooling ↔ CPU (сокет, TDP)
+- PSU (мощность для всей системы)
+- Case ↔ Motherboard (форм-фактор)
+
+Статусы:
+- 🟢 `compatible` - полная совместимость
+- 🟡 `warning` - работает, но есть ограничения
+- 🔴 `incompatible` - не запустится
+
+## 📝 Разработка
+
+Соблюдены best practices:
+- Async/await где возможно
+- Type hints везде
+- Документация в Swagger
+- Логирование
+- Обработка ошибок
+- Валидация входных данных
+- Транзакции с rollback
+- Защита от SQL-инъекций

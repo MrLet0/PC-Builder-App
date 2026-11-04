@@ -10,8 +10,6 @@ from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.card import MDCard
 from kivymd.uix.label import MDLabel
 
-from api_client import get_catalog
-
 EXECUTOR = ThreadPoolExecutor(max_workers=2)
 
 CATEGORY_ENDPOINTS = {
@@ -37,6 +35,14 @@ class CatalogScreen(MDScreen):
     limit = 50
     total = 0
 
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.api_client = None
+        Clock.schedule_once(self._delayed_init, 0.5)
+
+    def _delayed_init(self, dt):
+        from main import get_api_client
+        self.api_client = get_api_client()
 
     def open_category(self, category: str, subtype: str = ""):
         self.category = category
@@ -83,10 +89,10 @@ class CatalogScreen(MDScreen):
     def _fetch_items(self, endpoints, offset, subtype=""):
         combined_items = []
         total = 0
-    
+
         for endpoint, _title in endpoints:
-            data = get_catalog(
-                endpoint,
+            data = self.api_client.get_catalog(
+                category=endpoint,
                 limit=self.limit,
                 offset=offset,
             )

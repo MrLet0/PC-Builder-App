@@ -8,6 +8,10 @@ class Settings(BaseSettings):
     DB_USER: str
     DB_PASSWORD: str
 
+    SECRET_KEY: str = "CHANGE_THIS_SECRET_KEY_IN_PRODUCTION"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7
+
     model_config = SettingsConfigDict(
         env_file="../.env",
         env_file_encoding="utf-8",
@@ -17,7 +21,6 @@ class Settings(BaseSettings):
     @property
     def database_url(self) -> str:
         from sqlalchemy import URL
-
         return URL.create(
             drivername="postgresql+psycopg",
             username=self.DB_USER,

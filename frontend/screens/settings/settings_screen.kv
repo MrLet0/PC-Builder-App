@@ -1,16 +1,256 @@
+
 <SettingsScreen>:
+    md_bg_color: self.theme_cls.backgroundColor
+
     MDBoxLayout:
         orientation: "vertical"
-        padding: "24dp"
-        spacing: "16dp"
+        spacing: "8dp"
+        padding: "16dp"
 
-        MDLabel:
-            text: "Settings"
-            halign: "center"
-            font_size: "28sp"
-            bold: True
-
-        MDLabel:
-            text: "Настройки приложения появятся здесь"
-            halign: "center"
+        # Заголовок
+        MDBoxLayout:
             adaptive_height: True
+            spacing: "10dp"
+
+            MDIcon:
+                icon: "desktop-tower-monitor"
+                theme_text_color: "Custom"
+                text_color: 0.2, 0.55, 1, 1
+                font_size: "30sp"
+                adaptive_size: True
+
+            MDLabel:
+                text: "PC Builder"
+                bold: True
+                adaptive_height: True
+                pos_hint: {"center_y": 0.5}
+
+        # Название экрана
+        MDBoxLayout:
+            orientation: "vertical"
+            adaptive_height: True
+            spacing: "2dp"
+
+            MDLabel:
+                text: "Settings"
+                font_style: "Headline"
+                adaptive_height: True
+
+            MDLabel:
+                text: "Настройка темы и профиля"
+                theme_text_color: "Secondary"
+                adaptive_height: True
+
+        MDScrollView:
+            do_scroll_x: False
+
+            MDBoxLayout:
+                orientation: "vertical"
+                spacing: "8dp"
+                padding: "0dp", "4dp"
+                adaptive_height: True
+
+                # Профиль пользователя
+                MDCard:
+                    style: "outlined"
+                    size_hint_y: None
+                    height: "180dp"
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "8dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: "Профиль"
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDBoxLayout:
+                            spacing: "12dp"
+                            adaptive_height: True
+
+                            MDIcon:
+                                icon: "account-circle"
+                                font_size: "48sp"
+                                adaptive_size: True
+
+                            MDBoxLayout:
+                                orientation: "vertical"
+                                spacing: "4dp"
+
+                                MDLabel:
+                                    text: root.user_name if root.is_logged_in else "Гость"
+                                    adaptive_height: True
+
+                                MDLabel:
+                                    text: root.user_email if root.is_logged_in else "Не авторизован"
+                                    theme_text_color: "Secondary"
+                                    font_size: "14sp"
+                                    adaptive_height: True
+
+                        MDButton:
+                            style: "elevated"
+                            size_hint_y: None
+                            height: "48dp"
+                            on_release: root.open_login() if not root.is_logged_in else root.logout()
+
+                            MDButtonText:
+                                text: "Войти" if not root.is_logged_in else "Выйти"
+
+                # Тема приложения
+                MDCard:
+                    style: "outlined"
+                    size_hint_y: None
+                    height: "120dp"
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "12dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: "Тема приложения"
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDBoxLayout:
+                            spacing: "12dp"
+                            adaptive_height: True
+
+                            MDButton:
+                                style: "filled" if root.current_theme == "light" else "outlined"
+                                size_hint_x: 0.5
+                                on_release: root.set_theme("light")
+
+                                MDButtonText:
+                                    text: "Светлая"
+
+                            MDButton:
+                                style: "filled" if root.current_theme == "dark" else "outlined"
+                                size_hint_x: 0.5
+                                on_release: root.set_theme("dark")
+
+                                MDButtonText:
+                                    text: "Тёмная"
+
+                # Цветовая палитра
+                MDCard:
+                    style: "outlined"
+                    size_hint_y: None
+                    height: "180dp"
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "12dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: "Цветовая палитра"
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+                            spacing: "8dp"
+                            adaptive_height: True
+
+                            # Ряд 1
+                            MDBoxLayout:
+                                spacing: "8dp"
+                                adaptive_height: True
+
+                                MDCard:
+                                    size_hint_x: 0.33
+                                    size_hint_y: None
+                                    height: "48dp"
+                                    md_bg_color: 0.2, 0.55, 1, 1
+                                    radius: "8dp"
+                                    on_release: root.set_palette("Blue")
+
+                                    MDLabel:
+                                        text: "Blue"
+                                        halign: "center"
+                                        theme_text_color: "Custom"
+                                        text_color: 1, 1, 1, 1
+
+                                MDCard:
+                                    size_hint_x: 0.33
+                                    size_hint_y: None
+                                    height: "48dp"
+                                    md_bg_color: 0.9, 0.3, 0.3, 1
+                                    radius: "8dp"
+                                    on_release: root.set_palette("Red")
+
+                                    MDLabel:
+                                        text: "Red"
+                                        halign: "center"
+                                        theme_text_color: "Custom"
+                                        text_color: 1, 1, 1, 1
+
+                                MDCard:
+                                    size_hint_x: 0.33
+                                    size_hint_y: None
+                                    height: "48dp"
+                                    md_bg_color: 0.2, 0.8, 0.4, 1
+                                    radius: "8dp"
+                                    on_release: root.set_palette("Green")
+
+                                    MDLabel:
+                                        text: "Green"
+                                        halign: "center"
+                                        theme_text_color: "Custom"
+                                        text_color: 1, 1, 1, 1
+
+                            # Ряд 2
+                            MDBoxLayout:
+                                spacing: "8dp"
+                                adaptive_height: True
+
+                                MDCard:
+                                    size_hint_x: 0.33
+                                    size_hint_y: None
+                                    height: "48dp"
+                                    md_bg_color: 0.5, 0.2, 0.8, 1
+                                    radius: "8dp"
+                                    on_release: root.set_palette("Purple")
+
+                                    MDLabel:
+                                        text: "Purple"
+                                        halign: "center"
+                                        theme_text_color: "Custom"
+                                        text_color: 1, 1, 1, 1
+
+                                MDCard:
+                                    size_hint_x: 0.33
+                                    size_hint_y: None
+                                    height: "48dp"
+                                    md_bg_color: 1, 0.6, 0, 1
+                                    radius: "8dp"
+                                    on_release: root.set_palette("Orange")
+
+                                    MDLabel:
+                                        text: "Orange"
+                                        halign: "center"
+                                        theme_text_color: "Custom"
+                                        text_color: 1, 1, 1, 1
+
+                                MDCard:
+                                    size_hint_x: 0.33
+                                    size_hint_y: None
+                                    height: "48dp"
+                                    md_bg_color: 0, 0.7, 0.8, 1
+                                    radius: "8dp"
+                                    on_release: root.set_palette("Teal")
+
+                                    MDLabel:
+                                        text: "Teal"
+                                        halign: "center"
+                                        theme_text_color: "Custom"
+                                        text_color: 1, 1, 1, 1

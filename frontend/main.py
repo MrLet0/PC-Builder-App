@@ -1,17 +1,27 @@
-
 from pathlib import Path
 
 from kivy.lang import Builder
 from kivymd.app import MDApp
-from kivymd.uix.boxlayout import MDBoxLayout
 
 from screens.overview.overview_screen import OverviewScreen
 from screens.build.build_screen import BuildScreen
 from screens.settings.settings_screen import SettingsScreen
 from screens.catalog.catalog_screen import CatalogScreen
+from screens.login.login_screen import LoginScreen
+
+from api_client import APIClient
 
 
 BASE_DIR = Path(__file__).resolve().parent
+
+
+# Глобальный API клиент
+_api_client = APIClient()
+
+
+def get_api_client():
+    return _api_client
+
 
 KV = """
 MDBoxLayout:
@@ -32,33 +42,36 @@ MDBoxLayout:
         CatalogScreen:
             name: "catalog"
 
+        LoginScreen:
+            name: "login"
+
     MDNavigationBar:
         on_switch_tabs: app.switch_screen(*args)
 
         MDNavigationItem:
             active: True
-            icon: "home"
-
+        
             MDNavigationItemIcon:
-                icon: "home"
+                id: overview_icon
+                icon: "view-dashboard"
 
             MDNavigationItemLabel:
                 text: "Overview"
 
         MDNavigationItem:
-            icon: "desktop-tower-monitor"
 
             MDNavigationItemIcon:
-                icon: "desktop-tower-monitor"
+                id: build_icon
+                icon: "monitor-outline"
 
             MDNavigationItemLabel:
                 text: "Build"
 
         MDNavigationItem:
-            icon: "cog"
 
             MDNavigationItemIcon:
-                icon: "cog"
+                id: settings_icon
+                icon: "cog-outline"
 
             MDNavigationItemLabel:
                 text: "Settings"
@@ -67,39 +80,108 @@ MDBoxLayout:
 
 class PCBuilderApp(MDApp):
 
+    # Иконки навигации
+    NAV_ICONS = {
+        "overview": {
+            "outline": "view-dashboard-outline",
+            "active": "view-dashboard"
+        },
+
+        "build": {
+            "outline": "monitor-outline",
+            "active": "monitor"
+        },
+
+        "settings": {
+            "outline": "cog-outline",
+            "active": "cog"
+        }
+    }
+
     def build(self):
+
         self.theme_cls.theme_style = "Dark"
         self.theme_cls.primary_palette = "Blue"
 
+        # Загружаем KV-файлы экранов
         Builder.load_file(
             str(BASE_DIR / "screens/overview/overview_screen.kv")
         )
+
         Builder.load_file(
             str(BASE_DIR / "screens/build/build_screen.kv")
         )
+
         Builder.load_file(
             str(BASE_DIR / "screens/settings/settings_screen.kv")
         )
+
         Builder.load_file(
             str(BASE_DIR / "screens/catalog/catalog_screen.kv")
         )
-        return Builder.load_string(KV)
 
+        Builder.load_file(
+            str(BASE_DIR / "screens/login/login_screen.kv")
+        )
+
+        # Создаём основной интерфейс
+        root = Builder.load_string(KV)
+
+        return root
+
+    # Переключение экранов и иконок навигации
     def switch_screen(self, bar, item, item_icon, item_text):
-        self.root.ids.screen_manager.current = item_text.lower()
-        
+
+        screen_name = item_text.lower()
+
+        # Переключаем экран
+        self.root.ids.screen_manager.current = screen_name
+
+        # Получаем ссылки на иконки
+        nav_icons = {
+            "overview": self.root.ids.overview_icon,
+            "build": self.root.ids.build_icon,
+            "settings": self.root.ids.settings_icon
+        }
+
+        # Обновляем состояние всех иконок
+        for name, icon_widget in nav_icons.items():
+
+            if name == screen_name:
+                icon_widget.icon = self.NAV_ICONS[name]["active"]
+
+            else:
+                icon_widget.icon = self.NAV_ICONS[name]["outline"]
+
+    # Открытие каталога
     def open_catalog(self, category: str, subtype: str = ""):
+
         catalog = self.root.ids.screen_manager.get_screen("catalog")
+
         catalog.open_category(category, subtype)
+
         self.root.ids.screen_manager.current = "catalog"
 
+    # Выбор комплектующего
     def select_component(self, category: str, item: dict):
+
         build = self.root.ids.screen_manager.get_screen("build")
+
         build.set_selected_component(category, item)
+
+        # Обновляем выбранные комплектующие в Overview
+        overview = self.root.ids.screen_manager.get_screen("overview")
+
+        if hasattr(overview, "selected_components"):
+            overview.selected_components[category] = item
+
         self.root.ids.screen_manager.current = "build"
 
+    # Возврат к сборке
     def back_to_build(self):
+
         self.root.ids.screen_manager.current = "build"
+
 
 if __name__ == "__main__":
     PCBuilderApp().run()
