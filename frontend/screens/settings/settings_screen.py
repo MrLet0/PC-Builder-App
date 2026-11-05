@@ -1,3 +1,4 @@
+from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
 from kivy.properties import StringProperty, BooleanProperty
 from kivy.clock import Clock
@@ -31,13 +32,13 @@ class SettingsScreen(MDScreen):
 
     def set_theme(self, theme: str):
         self.current_theme = theme
-        app = self.manager.get_screen('build').get_root_window().children[0]
-        if hasattr(app, 'theme_cls'):
+        app = MDApp.get_running_app()
+        if app is not None:
             app.theme_cls.theme_style = "Light" if theme == "light" else "Dark"
 
     def set_palette(self, palette: str):
-        app = self.manager.get_screen('build').get_root_window().children[0]
-        if hasattr(app, 'theme_cls'):
+        app = MDApp.get_running_app()
+        if app is not None:
             app.theme_cls.primary_palette = palette
 
     def open_login(self):

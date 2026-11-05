@@ -7,24 +7,6 @@
         spacing: "8dp"
         padding: "16dp"
 
-        # Заголовок
-        MDBoxLayout:
-            adaptive_height: True
-            spacing: "10dp"
-
-            MDIcon:
-                icon: "desktop-tower-monitor"
-                theme_text_color: "Custom"
-                text_color: 0.2, 0.55, 1, 1
-                font_size: "30sp"
-                adaptive_size: True
-
-            MDLabel:
-                text: "PC Builder"
-                bold: True
-                adaptive_height: True
-                pos_hint: {"center_y": 0.5}
-
         # Название экрана
         MDBoxLayout:
             orientation: "vertical"
@@ -53,8 +35,7 @@
                 # Профиль пользователя
                 MDCard:
                     style: "outlined"
-                    size_hint_y: None
-                    height: "180dp"
+                    adaptive_height: True
                     radius: "12dp"
                     padding: "12dp"
 
@@ -76,10 +57,12 @@
                                 icon: "account-circle"
                                 font_size: "48sp"
                                 adaptive_size: True
+                                pos_hint: {"center_y": 0.5}
 
                             MDBoxLayout:
                                 orientation: "vertical"
                                 spacing: "4dp"
+                                adaptive_height: True
 
                                 MDLabel:
                                     text: root.user_name if root.is_logged_in else "Гость"
@@ -103,8 +86,7 @@
                 # Тема приложения
                 MDCard:
                     style: "outlined"
-                    size_hint_y: None
-                    height: "120dp"
+                    adaptive_height: True
                     radius: "12dp"
                     padding: "12dp"
 
@@ -125,6 +107,8 @@
                             MDButton:
                                 style: "filled" if root.current_theme == "light" else "outlined"
                                 size_hint_x: 0.5
+                                size_hint_y: None
+                                height: "48dp"
                                 on_release: root.set_theme("light")
 
                                 MDButtonText:
@@ -133,6 +117,8 @@
                             MDButton:
                                 style: "filled" if root.current_theme == "dark" else "outlined"
                                 size_hint_x: 0.5
+                                size_hint_y: None
+                                height: "48dp"
                                 on_release: root.set_theme("dark")
 
                                 MDButtonText:
@@ -141,8 +127,7 @@
                 # Цветовая палитра
                 MDCard:
                     style: "outlined"
-                    size_hint_y: None
-                    height: "180dp"
+                    adaptive_height: True
                     radius: "12dp"
                     padding: "12dp"
 
@@ -170,6 +155,7 @@
                                     size_hint_x: 0.33
                                     size_hint_y: None
                                     height: "48dp"
+                                    theme_bg_color: "Custom"
                                     md_bg_color: 0.2, 0.55, 1, 1
                                     radius: "8dp"
                                     on_release: root.set_palette("Blue")
@@ -184,6 +170,7 @@
                                     size_hint_x: 0.33
                                     size_hint_y: None
                                     height: "48dp"
+                                    theme_bg_color: "Custom"
                                     md_bg_color: 0.9, 0.3, 0.3, 1
                                     radius: "8dp"
                                     on_release: root.set_palette("Red")
@@ -198,6 +185,7 @@
                                     size_hint_x: 0.33
                                     size_hint_y: None
                                     height: "48dp"
+                                    theme_bg_color: "Custom"
                                     md_bg_color: 0.2, 0.8, 0.4, 1
                                     radius: "8dp"
                                     on_release: root.set_palette("Green")
@@ -217,6 +205,7 @@
                                     size_hint_x: 0.33
                                     size_hint_y: None
                                     height: "48dp"
+                                    theme_bg_color: "Custom"
                                     md_bg_color: 0.5, 0.2, 0.8, 1
                                     radius: "8dp"
                                     on_release: root.set_palette("Purple")
@@ -231,6 +220,7 @@
                                     size_hint_x: 0.33
                                     size_hint_y: None
                                     height: "48dp"
+                                    theme_bg_color: "Custom"
                                     md_bg_color: 1, 0.6, 0, 1
                                     radius: "8dp"
                                     on_release: root.set_palette("Orange")
@@ -245,6 +235,7 @@
                                     size_hint_x: 0.33
                                     size_hint_y: None
                                     height: "48dp"
+                                    theme_bg_color: "Custom"
                                     md_bg_color: 0, 0.7, 0.8, 1
                                     radius: "8dp"
                                     on_release: root.set_palette("Teal")

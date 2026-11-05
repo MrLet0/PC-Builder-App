@@ -74,7 +74,7 @@ class OverviewScreen(MDScreen):
 
     def check_compatibility(self):
         if not self.api_client or not self.api_client.token:
-            self.compatibility_summary = "⚠️ Требуется авторизация"
+            self.compatibility_summary = "Внимание: требуется авторизация"
             return
 
         components = {}
@@ -83,7 +83,7 @@ class OverviewScreen(MDScreen):
                 components[key] = value["id"]
 
         if not components:
-            self.compatibility_summary = "⚠️ Добавьте комплектующие для проверки"
+            self.compatibility_summary = "Внимание: добавьте комплектующие для проверки"
             return
 
         try:
@@ -102,7 +102,7 @@ class OverviewScreen(MDScreen):
                 ])
                 self.update_canvas()
         except Exception as e:
-            self.compatibility_summary = f"❌ Ошибка проверки: {str(e)}"
+            self.compatibility_summary = f"Ошибка проверки: {str(e)}"
 
     def toggle_details(self):
         if self.details_height == 0:

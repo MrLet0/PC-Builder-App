@@ -7,24 +7,6 @@
         spacing: "8dp"
         padding: "16dp"
 
-        # Заголовок
-        MDBoxLayout:
-            adaptive_height: True
-            spacing: "10dp"
-
-            MDIcon:
-                icon: "desktop-tower-monitor"
-                theme_text_color: "Custom"
-                text_color: 0.2, 0.55, 1, 1
-                font_size: "30sp"
-                adaptive_size: True
-
-            MDLabel:
-                text: "PC Builder"
-                bold: True
-                adaptive_height: True
-                pos_hint: {"center_y": 0.5}
-
         # Название экрана
         MDBoxLayout:
             orientation: "vertical"
@@ -41,113 +23,122 @@
                 theme_text_color: "Secondary"
                 adaptive_height: True
 
-        Widget:
-            size_hint_y: 0.2
-
-        # Форма
-        MDCard:
-            style: "outlined"
-            size_hint_y: None
-            height: "420dp"
-            radius: "12dp"
-            padding: "16dp"
+        MDScrollView:
+            do_scroll_x: False
 
             MDBoxLayout:
                 orientation: "vertical"
-                spacing: "16dp"
+                spacing: "8dp"
+                padding: "0dp", "4dp"
                 adaptive_height: True
 
-                # Email
-                MDTextField:
-                    id: email_field
-                    mode: "outlined"
-                    size_hint_y: None
-                    height: "56dp"
-
-                    MDTextFieldHintText:
-                        text: "Email"
-
-                    MDTextFieldHelperText:
-                        text: "Введите ваш email"
-                        mode: "persistent"
-
-                # Пароль
-                MDTextField:
-                    id: password_field
-                    mode: "outlined"
-                    size_hint_y: None
-                    height: "56dp"
-                    password: True
-
-                    MDTextFieldHintText:
-                        text: "Пароль"
-
-                    MDTextFieldHelperText:
-                        text: "Минимум 8 символов"
-                        mode: "persistent"
-
-                # Username (только для регистрации)
-                MDTextField:
-                    id: username_field
-                    mode: "outlined"
-                    size_hint_y: None
-                    height: "56dp" if root.mode == "register" else 0
-                    opacity: 1 if root.mode == "register" else 0
-                    disabled: root.mode != "register"
-
-                    MDTextFieldHintText:
-                        text: "Имя пользователя"
-
-                    MDTextFieldHelperText:
-                        text: "Минимум 3 символа"
-                        mode: "persistent"
-
-                # Подтверждение пароля (только для регистрации)
-                MDTextField:
-                    id: password_confirm_field
-                    mode: "outlined"
-                    size_hint_y: None
-                    height: "56dp" if root.mode == "register" else 0
-                    opacity: 1 if root.mode == "register" else 0
-                    disabled: root.mode != "register"
-                    password: True
-
-                    MDTextFieldHintText:
-                        text: "Подтвердите пароль"
-
-                    MDTextFieldHelperText:
-                        text: "Пароли должны совпадать"
-                        mode: "persistent"
-
-                # Сообщение об ошибке
-                MDLabel:
-                    id: error_label
-                    text: ""
-                    theme_text_color: "Error"
+                # Форма
+                MDCard:
+                    style: "outlined"
                     adaptive_height: True
-                    font_size: "14sp"
+                    radius: "12dp"
+                    padding: "16dp"
 
-                # Кнопка входа/регистрации
-                MDButton:
-                    style: "elevated"
-                    size_hint_y: None
-                    height: "48dp"
-                    on_release: root.submit()
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "22dp"
+                        adaptive_height: True
 
-                    MDButtonText:
-                        text: "Зарегистрироваться" if root.mode == "register" else "Войти"
+                        # Email
+                        MDTextField:
+                            id: email_field
+                            mode: "outlined"
+                            size_hint_y: None
+                            height: "56dp"
 
-                # Переключение режима
-                MDButton:
-                    style: "text"
-                    size_hint_y: None
-                    height: "36dp"
-                    on_release: root.toggle_mode()
+                            MDTextFieldHintText:
+                                text: "Email"
 
-                    MDButtonText:
-                        text: "Уже есть аккаунт? Войти" if root.mode == "register" else "Нет аккаунта? Зарегистрироваться"
+                            MDTextFieldHelperText:
+                                text: "Введите ваш email"
+                                mode: "persistent"
 
-        Widget:
+                        # Пароль
+                        MDTextField:
+                            id: password_field
+                            mode: "outlined"
+                            size_hint_y: None
+                            height: "56dp"
+                            password: True
+
+                            MDTextFieldHintText:
+                                text: "Пароль"
+
+                            MDTextFieldHelperText:
+                                text: "Минимум 8 символов"
+                                mode: "persistent"
+
+                        # Поля регистрации
+                        MDBoxLayout:
+                            orientation: "vertical"
+                            spacing: "22dp"
+                            size_hint_y: None
+                            height: self.minimum_height if root.mode == "register" else 0
+                            opacity: 1 if root.mode == "register" else 0
+                            disabled: root.mode != "register"
+
+                            # Username (только для регистрации)
+                            MDTextField:
+                                id: username_field
+                                mode: "outlined"
+                                size_hint_y: None
+                                height: "56dp"
+
+                                MDTextFieldHintText:
+                                    text: "Имя пользователя"
+
+                                MDTextFieldHelperText:
+                                    text: "Минимум 3 символа"
+                                    mode: "persistent"
+
+                            # Подтверждение пароля (только для регистрации)
+                            MDTextField:
+                                id: password_confirm_field
+                                mode: "outlined"
+                                size_hint_y: None
+                                height: "56dp"
+                                password: True
+
+                                MDTextFieldHintText:
+                                    text: "Подтвердите пароль"
+
+                                MDTextFieldHelperText:
+                                    text: "Пароли должны совпадать"
+                                    mode: "persistent"
+
+                        # Сообщение об ошибке
+                        MDLabel:
+                            id: error_label
+                            text: ""
+                            theme_text_color: "Error"
+                            size_hint_y: None
+                            height: self.texture_size[1] if self.text else 0
+                            font_size: "14sp"
+
+                        # Кнопка входа/регистрации
+                        MDButton:
+                            style: "elevated"
+                            size_hint_y: None
+                            height: "48dp"
+                            on_release: root.submit()
+
+                            MDButtonText:
+                                text: "Зарегистрироваться" if root.mode == "register" else "Войти"
+
+                        # Переключение режима
+                        MDButton:
+                            style: "text"
+                            size_hint_y: None
+                            height: "36dp"
+                            on_release: root.toggle_mode()
+
+                            MDButtonText:
+                                text: "Уже есть аккаунт? Войти" if root.mode == "register" else "Нет аккаунта? Зарегистрироваться"
 
         # Кнопка возврата
         MDButton:
@@ -157,4 +148,4 @@
             on_release: root.go_back()
 
             MDButtonText:
-                text: "← Назад к настройкам"
+                text: "Назад к настройкам"

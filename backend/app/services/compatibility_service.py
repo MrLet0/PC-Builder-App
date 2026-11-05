@@ -35,7 +35,7 @@ class CompatibilityEngine:
             self.results.append(ComponentCompatibility(
                 component_type="cpu",
                 status=CompatibilityStatus.INCOMPATIBLE,
-                message=f"❌ CPU сокет {cpu.socket} не совместим с материнской платой {motherboard.socket}"
+                message=f"CPU сокет {cpu.socket} не совместим с материнской платой {motherboard.socket}"
             ))
             return
         if cpu.memory_type and motherboard.ram_type:
@@ -44,13 +44,13 @@ class CompatibilityEngine:
                 self.results.append(ComponentCompatibility(
                     component_type="cpu",
                     status=CompatibilityStatus.WARNING,
-                    message=f"⚠️ Несоответствие типов памяти CPU и материнской платы"
+                    message=f"Несоответствие типов памяти CPU и материнской платы"
                 ))
                 return
         self.results.append(ComponentCompatibility(
             component_type="cpu",
             status=CompatibilityStatus.COMPATIBLE,
-            message=f"✅ CPU совместим с материнской платой"
+            message=f"CPU совместим с материнской платой"
         ))
 
     def _check_ram_motherboard(self):
@@ -62,20 +62,20 @@ class CompatibilityEngine:
             self.results.append(ComponentCompatibility(
                 component_type="ram",
                 status=CompatibilityStatus.INCOMPATIBLE,
-                message=f"❌ RAM типа {ram.type} не совместима с материнской платой ({motherboard.ram_type})"
+                message=f"RAM типа {ram.type} не совместима с материнской платой ({motherboard.ram_type})"
             ))
             return
         if ram.speed_mhz and motherboard.max_memory_speed_mhz and ram.speed_mhz > motherboard.max_memory_speed_mhz:
             self.results.append(ComponentCompatibility(
                 component_type="ram",
                 status=CompatibilityStatus.WARNING,
-                message=f"⚠️ RAM будет работать на пониженной частоте"
+                message=f"RAM будет работать на пониженной частоте"
             ))
             return
         self.results.append(ComponentCompatibility(
             component_type="ram",
             status=CompatibilityStatus.COMPATIBLE,
-            message=f"✅ RAM совместима с материнской платой"
+            message=f"RAM совместима с материнской платой"
         ))
 
     def _check_gpu_compatibility(self):
@@ -88,13 +88,13 @@ class CompatibilityEngine:
                 self.results.append(ComponentCompatibility(
                     component_type="gpu",
                     status=CompatibilityStatus.INCOMPATIBLE,
-                    message=f"❌ GPU не поместится в корпус"
+                    message=f"GPU не поместится в корпус"
                 ))
                 return
         self.results.append(ComponentCompatibility(
             component_type="gpu",
             status=CompatibilityStatus.COMPATIBLE,
-            message=f"✅ GPU совместима с системой"
+            message=f"GPU совместима с системой"
         ))
 
     def _check_cooling(self):
@@ -110,20 +110,20 @@ class CompatibilityEngine:
             self.results.append(ComponentCompatibility(
                 component_type=cooler_type,
                 status=CompatibilityStatus.INCOMPATIBLE,
-                message=f"❌ Кулер не поддерживает сокет {cpu.socket}"
+                message=f"Кулер не поддерживает сокет {cpu.socket}"
             ))
             return
         if cooler.max_tdp_watts and cpu.tdp_watts > cooler.max_tdp_watts:
             self.results.append(ComponentCompatibility(
                 component_type=cooler_type,
                 status=CompatibilityStatus.WARNING,
-                message=f"⚠️ TDP CPU превышает возможности кулера"
+                message=f"TDP CPU превышает возможности кулера"
             ))
             return
         self.results.append(ComponentCompatibility(
             component_type=cooler_type,
             status=CompatibilityStatus.COMPATIBLE,
-            message=f"✅ Система охлаждения совместима"
+            message=f"Система охлаждения совместима"
         ))
 
     def _check_psu(self):
@@ -142,20 +142,20 @@ class CompatibilityEngine:
             self.results.append(ComponentCompatibility(
                 component_type="psu",
                 status=CompatibilityStatus.INCOMPATIBLE,
-                message=f"❌ Мощности БП недостаточно"
+                message=f"Мощности БП недостаточно"
             ))
             return
         if psu.wattage < recommended:
             self.results.append(ComponentCompatibility(
                 component_type="psu",
                 status=CompatibilityStatus.WARNING,
-                message=f"⚠️ БП работает на пределе, рекомендуется {recommended}W+"
+                message=f"БП работает на пределе, рекомендуется {recommended}W+"
             ))
             return
         self.results.append(ComponentCompatibility(
             component_type="psu",
             status=CompatibilityStatus.COMPATIBLE,
-            message=f"✅ БП достаточен для системы"
+            message=f"БП достаточен для системы"
         ))
 
     def _check_case(self):
@@ -167,13 +167,13 @@ class CompatibilityEngine:
             self.results.append(ComponentCompatibility(
                 component_type="case",
                 status=CompatibilityStatus.INCOMPATIBLE,
-                message=f"❌ Корпус не поддерживает форм-фактор {motherboard.form_factor}"
+                message=f"Корпус не поддерживает форм-фактор {motherboard.form_factor}"
             ))
             return
         self.results.append(ComponentCompatibility(
             component_type="case",
             status=CompatibilityStatus.COMPATIBLE,
-            message=f"✅ Корпус поддерживает материнскую плату"
+            message=f"Корпус поддерживает материнскую плату"
         ))
 
     def _check_storage(self):
@@ -183,7 +183,7 @@ class CompatibilityEngine:
         self.results.append(ComponentCompatibility(
             component_type="storage",
             status=CompatibilityStatus.COMPATIBLE,
-            message=f"✅ Накопитель совместим с системой"
+            message=f"Накопитель совместим с системой"
         ))
 
     def _calculate_overall_status(self) -> CompatibilityStatus:
@@ -197,7 +197,7 @@ class CompatibilityEngine:
 
     def _generate_summary(self, overall_status: CompatibilityStatus, can_boot: bool) -> str:
         if overall_status == CompatibilityStatus.INCOMPATIBLE:
-            return "🔴 Обнаружены критические проблемы совместимости"
+            return "Обнаружены критические проблемы совместимости"
         if overall_status == CompatibilityStatus.WARNING:
-            return "🟡 ПК запустится, но есть проблемы с совместимостью"
-        return "🟢 Все комплектующие полностью совместимы"
+            return "ПК запустится, но есть проблемы с совместимостью"
+        return "Все комплектующие полностью совместимы"

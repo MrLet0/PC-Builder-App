@@ -62,7 +62,7 @@ MDBoxLayout:
 
             MDNavigationItemIcon:
                 id: build_icon
-                icon: "monitor-outline"
+                icon: "monitor"
 
             MDNavigationItemLabel:
                 text: "Build"
@@ -88,7 +88,7 @@ class PCBuilderApp(MDApp):
         },
 
         "build": {
-            "outline": "monitor-outline",
+            "outline": "monitor",
             "active": "monitor"
         },
 
