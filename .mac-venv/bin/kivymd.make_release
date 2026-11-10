@@ -1,6 +1,0 @@
-#!/Users/mrleto/Documents/GitHub/PC-Builder-App/.mac-venv/bin/python3.12
-import sys
-from kivymd.tools.release.make_release import main
-if __name__ == '__main__':
-    sys.argv[0] = sys.argv[0].removesuffix('.exe')
-    sys.exit(main())
