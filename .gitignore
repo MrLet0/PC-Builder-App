@@ -5,3 +5,5 @@ __pycache__/
 .mac-venv/
 .buildozer-venv/
 .buildozer/
+bin/
+*.apk
