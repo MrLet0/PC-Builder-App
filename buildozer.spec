@@ -15,7 +15,7 @@ source.exclude_dirs = __pycache__,tests,.git,bin,.venv,.mac-venv,.buildozer-venv
 requirements = python3==3.14.2,hostpython3==3.14.2,kivy==2.3.2,kivymd==2.0.0,requests,materialyoucolor==3.0.3,materialshapes,pycairo,pillow,exceptiongroup,asyncgui,asynckivy,android
 
 # Application resources
-presplash.filename = ./data/assets/icon.png
+presplash.filename = ./data/assets/presplash.png
 icon.filename = ./data/assets/icon.png
 
 # Interface
