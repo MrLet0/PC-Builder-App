@@ -1,0 +1,164 @@
+================================================================================
+СБОРКА APK (Android 11) — PC Builder App
+================================================================================
+
+Конфигурация уже в проекте:
+  buildozer.spec                        цель: API 30 (Android 11), arm64-v8a
+  p4a-recipes/materialyoucolor/         локальный рецепт 3.0.4
+Команды ниже выполняются из корня проекта:
+  cd ~/Documents/GitHub/PC-Builder-App        (macOS)
+  cd C:\Users\<user>\PC-Builder-App           (Windows / WSL)
+
+Готовый файл после успешной сборки:
+  bin/pcbuilder-0.1-arm64-v8a-debug.apk
+
+--------------------------------------------------------------------------------
+ЧТО НУЖНО ПЕРЕД СБОРКОЙ (один раз)
+--------------------------------------------------------------------------------
+Всё это ставит пользователь, скрипт ничего не устанавливает сам.
+
+macOS (Homebrew):
+  brew install autoconf automake libtool pkg-config cmake openjdk@17
+
+  openjdk@17 ставится keg-only и сам в PATH не появляется, поэтому для
+  каждой сессии сборки нужно экспортировать (см. шаг 2 ниже).
+
+Windows: buildozer нативно НЕ работает. Нужен WSL2 (Ubuntu):
+  wsl --install -d Ubuntu-24.04
+  Затем внутри Ubuntu:
+  sudo apt update
+  sudo apt install -y git zip unzip openjdk-17-jdk python3-pip \
+      python3-virtualenv autoconf libtool pkg-config zlib1g-dev \
+      libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev \
+      libssl-dev automake autopoint gettext
+
+  ВАЖНО: проект должен лежать в файловой системе Linux (~/...), а не в
+  /mnt/c/... Сборка с /mnt/c в ~5 раз медленнее и пакеты могут
+  некорректно определять платформу. Скопируйте:
+  cp -r /mnt/c/Users/<user>/PC-Builder-App ~/
+  cd ~/PC-Builder-App
+
+--------------------------------------------------------------------------------
+ШАГ 1. УСТАНОВИТЬ BUILDOZER (в отдельное окружение)
+--------------------------------------------------------------------------------
+Отдельный venv нужен, чтобы не смешивать buildozer с .mac-venv, в котором
+запускается приложение.
+
+  python -m venv ./.venvs/buildozer
+  source /Users/mrleto/.venvs/buildozer/bin/activate
+  pip install --upgrade pip setuptools wheel virtualenv
+  pip install buildozer cython==0.29.34
+  buildozer --version
+
+cython==0.29.34 обязателен: p4a.branch = master (в buildozer.spec) не
+собирается с Cython 3.x. master также поддерживает Python только до 3.12
+включительно — не используйте 3.13/3.14.
+
+--------------------------------------------------------------------------------
+ШАГ 2. СБОРКА APK
+--------------------------------------------------------------------------------
+macOS (в активированном venv buildozer, из корня проекта):
+  export JAVA_HOME="/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"
+  export PATH="$JAVA_HOME/bin:/Users/mrleto/.buildozer-venv/buildozer/bin:$PATH"
+  java -version                 # должен показать openjdk 17.x
+  buildozer android debug
+
+Windows / WSL (в активированном venv buildozer, из корня проекта):
+  export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+  export PATH="$JAVA_HOME/bin:$PATH"
+
+Первый запуск скачивает Android SDK и NDK: несколько ГБ, 20-60 минут.
+Дальше всё кэшируется в ~/.buildozer и пересборка идёт заметно быстрее.
+SDK и NDK отдельно ставить не нужно — buildozer тянет их сам, лицензии
+принимает автоматически (android.accept_sdk_license = True).
+
+--------------------------------------------------------------------------------
+ШАГ 3. УСТАНОВКА НА ТЕЛЕФОН
+--------------------------------------------------------------------------------
+Вариант A — без USB и без adb (самый простой, для первого теста):
+  Забрать bin/pcbuilder-0.1-arm64-v8a-debug.apk на устройство
+  (мессенджер / облако / кабель как обычный файл), открыть файловым
+  менеджером и разрешить установку из неизвестных источников.
+
+Вариант B — по USB через adb:
+  brew install android-platform-tools                              # macOS
+  sudo apt update && sudo apt install -y adb                       # WSL/Ubuntu
+  adb version
+  # на телефоне: Настройки -> Система -> Для разработчиков -> отладка по USB
+  adb devices
+  buildozer android debug deploy run
+  buildozer android logcat          # логи приложения в реальном времени
+
+  На WSL прямого доступа к USB нет: соберите APK в WSL, скопируйте файл в
+  раздел Windows и запускайте adb уже оттуда (Android Studio или
+  SDK Platform-Tools с developer.android.com/tools/releases/platform-tools).
+
+--------------------------------------------------------------------------------
+ЕСЛИ СБОРКА УПАЛА
+--------------------------------------------------------------------------------
+  buildozer android clean
+  rm -rf ./.buildozer          # при "Aidl not found" или проблемах с лицензией
+
+  После ЛЮБОГО изменения requirements в buildozer.spec или правки локального
+  рецепта обязательно выполните buildozer android clean, иначе p4a возьмёт
+  уже скачанный пакет и новую версию подтянет не всегда.
+
+  Подробный лог с командами:
+  buildozer --verbose android debug
+  (в buildozer.spec уже стоит log_level = 2)
+
+  Java не найдена: проверьте export JAVA_HOME и что java -version показывает 17.
+
+--------------------------------------------------------------------------------
+ЗАМЕТКИ ПО ЭТОЙ СБОРКЕ
+--------------------------------------------------------------------------------
+  1. Это debug-сборка: ставится без подписи релизным ключом, для теста
+     интерфейса её достаточно.
+  2. requirements намеренно НЕ включают pycairo: в установленной KivyMD 2.0.0
+     импорт cairo не встречается нигде, а сборка pycairo под Android ломается.
+  3. materialyoucolor переопределён локальным рецептом (p4a-recipes/), потому
+     что встроенный рецепт p4a пинит 2.0.10, а KivyMD 2.0.0 требует >= 3.0.3.
+  4. Экраны каталога/логина будут показывать ошибку сети: в
+     frontend/api_client.py зашит http://127.0.0.1:8000, а на телефоне
+     127.0.0.1 — это сам телефон. Для живых данных нужен LAN-адрес машины с
+     бэкендом + запуск uvicorn с --host 0.0.0.0.
+  5. Тестовый телефон должен быть на arm64-v8a (подавляющее большинство
+     устройств 2019+). Для старых/бюджетных добавьте armeabi-v7a в
+     android.archs в buildozer.spec — время сборки вырастет примерно вдвое.
+
+--------------------------------------------------------------------------------
+ИКОНКА ПРИЛОЖЕНИЯ
+--------------------------------------------------------------------------------
+Уже настроено в buildozer.spec:
+  icon.filename = data/assets/icon.png
+
+Путь в icon.filename (и в presplash.filename) резолвится ОТНОСИТЕЛЬНО КАТАЛОГА,
+ГДЕ ЛЕЖИТ buildozer.spec, то есть от корня проекта - а НЕ от source.dir:
+  buildozer/targets/android.py:  ["--icon", join(buildozer.root_dir, icon)]
+Поэтому писать нужно "data/assets/icon.png", без "./" и без "%(source.dir)s".
+Шаблон по умолчанию %(source.dir)s/data/icon.png здесь не подходит: source.dir
+указывает на frontend, а иконка лежит в ./data/assets/.
+
+Что делает сборка: python-for-android просто копирует файл в
+src/main/res/mipmap/icon.png, а AndroidManifest ссылается на него через
+android:icon="@mipmap/icon". Ни ресайза, ни проверки формата не выполняется,
+так что PIL на машине сборки не нужен, а RGB (без альфа-канала) работает.
+
+На Android 8+ (у нас цель API 30) лаунчер без адаптивной иконки покажет
+legacy-вариант: картинку впишет в свою маску (круг/скруглённый квадрат) и
+обрежет края. Если по краям иконки есть важный контент и он теряется -
+сделайте адаптивную иконку: два файла в канвасе 108dp (например 1080x1080),
+где сама картинка занимает центральные 66dp (примерно 432x432), фон -
+отдельный слой. Затем раскомментируйте в buildozer.spec строки
+icon.adaptive_foreground.filename и icon.adaptive_background.filename
+(важно: p4a создаёт mipmap-anydpi-v26/icon.xml только когда заданы ОБА файла,
+указание только одного молча игнорируется).
+
+Текущий файл: 1254x1254 RGB, 1.5 MB - копируется в APK как есть, то есть
+добавляет к размеру все 1.5 MB. Уменьшение до 512x512 заметно сократит APK
+без потери качества на иконке лаунчера, но на работоспособность не влияет.
+
+После смены иконки пересоберите с очисткой ресурсов, иначе gradle может
+оставить старую:
+  buildozer android clean
+  buildozer android debug

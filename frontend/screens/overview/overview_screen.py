@@ -1,5 +1,4 @@
 from kivymd.uix.screen import MDScreen
-from kivy.graphics import Color, Line, Ellipse, Rectangle
 from kivy.clock import Clock
 from kivy.properties import DictProperty, StringProperty, NumericProperty
 
@@ -18,59 +17,6 @@ class OverviewScreen(MDScreen):
     def _delayed_init(self, dt):
         from main import get_api_client
         self.api_client = get_api_client()
-
-    def on_enter(self):
-        Clock.schedule_once(lambda dt: self.update_canvas(), 0.1)
-
-    def update_canvas(self):
-        if 'canvas_widget' not in self.ids:
-            Clock.schedule_once(lambda dt: self.update_canvas(), 0.1)
-            return
-
-        canvas = self.ids.canvas_widget.canvas
-        canvas.clear()
-
-        width = self.ids.canvas_widget.width
-        height = self.ids.canvas_widget.height
-
-        if width < 10 or height < 10:
-            Clock.schedule_once(lambda dt: self.update_canvas(), 0.2)
-            return
-
-        center_x = width / 2
-        center_y = height / 2
-
-        with canvas:
-            Color(0.2, 0.2, 0.25, 1)
-            Rectangle(pos=(center_x - 60, center_y - 100), size=(120, 200))
-            Color(0.15, 0.15, 0.2, 1)
-            Rectangle(pos=(center_x - 50, center_y - 90), size=(100, 20))
-
-        component_positions = {
-            "cpu": (center_x, center_y + 60),
-            "motherboard": (center_x, center_y),
-            "ram": (center_x - 120, center_y + 30),
-            "gpu": (center_x + 120, center_y - 20),
-            "storage": (center_x - 120, center_y - 40),
-            "psu": (center_x, center_y - 100),
-            "case": (center_x + 120, center_y + 40),
-        }
-
-        for comp_type, (x, y) in component_positions.items():
-            status = self.compatibility_status.get(comp_type, "unknown")
-            if status == "compatible":
-                color = (0.2, 0.8, 0.2, 1)
-            elif status == "warning":
-                color = (1.0, 0.8, 0.0, 1)
-            elif status == "incompatible":
-                color = (1.0, 0.2, 0.2, 1)
-            else:
-                color = (0.5, 0.5, 0.5, 1)
-
-            with canvas:
-                Color(*color)
-                Line(points=[center_x, center_y, x, y], width=2)
-                Ellipse(pos=(x - 8, y - 8), size=(16, 16))
 
     def check_compatibility(self):
         if not self.api_client or not self.api_client.token:
@@ -100,7 +46,6 @@ class OverviewScreen(MDScreen):
                     f"{item.get('message', '')}"
                     for item in result.get("results", [])
                 ])
-                self.update_canvas()
         except Exception as e:
             self.compatibility_summary = f"Ошибка проверки: {str(e)}"
 
