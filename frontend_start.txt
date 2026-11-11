@@ -1,1 +1,1 @@
-./.mac-venv/bin/python ./frontend/main.py
+./.venv/bin/python ./frontend/main.py

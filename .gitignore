@@ -2,7 +2,6 @@
 __pycache__/
 *.pyc
 .venv/
-.mac-venv/
 .buildozer-venv/
 .buildozer/
 bin/

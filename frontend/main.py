@@ -13,6 +13,7 @@ from screens.catalog.catalog_screen import CatalogScreen
 from screens.login.login_screen import LoginScreen
 
 from api_client import APIClient
+from settings_store import load_settings
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -102,8 +103,9 @@ class PCBuilderApp(MDApp):
 
     def build(self):
 
-        self.theme_cls.theme_style = "Dark"
-        self.theme_cls.primary_palette = "Blue"
+        saved = load_settings()
+        self.theme_cls.theme_style = saved["theme_style"]
+        self.theme_cls.primary_palette = saved["primary_palette"]
 
         # Загружаем KV-файлы экранов
         Builder.load_file(
