@@ -1,4 +1,34 @@
 
+<StatusRow>:
+    size_hint_y: None
+    height: "36dp"
+    spacing: "4dp"
+
+    MDLabel:
+        text: root.title
+        adaptive_width: True
+
+    # Растягивается и прижимает статус к правому краю
+    MDLabel:
+        text: ""
+        size_hint_x: 1
+
+    MDLabel:
+        text: root.status_text
+        adaptive_width: True
+        theme_text_color: "Custom"
+        text_color: root.status_color
+        bold: True
+
+    MDIcon:
+        icon: root.status_icon
+        theme_text_color: "Custom"
+        text_color: root.status_color
+        size_hint: None, None
+        size: "24dp", "24dp"
+        pos_hint: {"center_y": .5}
+
+
 <OverviewScreen>:
     md_bg_color: self.theme_cls.backgroundColor
 
@@ -32,12 +62,18 @@
                 padding: "0dp", "4dp"
                 adaptive_height: True
 
-                # Canvas для визуализации
+                # Совместимость по комплектующим: CPU ........ Совместим
                 MDCard:
                     style: "outlined"
                     size_hint_y: None
                     height: "300dp"
                     radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        id: rows_box
+                        orientation: "vertical"
+                        spacing: "2dp"
 
                 # Кнопка проверки
                 MDButton:

@@ -1,6 +1,56 @@
+from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.screen import MDScreen
 from kivy.clock import Clock
-from kivy.properties import DictProperty, StringProperty, NumericProperty
+from kivy.properties import DictProperty, ListProperty, StringProperty, NumericProperty
+
+# (ключ из API, подпись в списке, род для слов "Совместим/Совместима")
+COMPONENTS = [
+    ("cpu", "CPU", "m"),
+    ("motherboard", "Материнская плата", "f"),
+    ("ram", "RAM", "f"),
+    ("gpu", "GPU", "f"),
+    ("storage", "Накопитель", "m"),
+    ("psu", "Блок питания", "m"),
+    ("case", "Корпус", "m"),
+]
+
+COMPATIBLE = {"m": "Совместим", "f": "Совместима"}
+INCOMPATIBLE = {"m": "Несовместим", "f": "Несовместима"}
+
+# зелёный - всё в порядке, жёлтый - есть замечания, но ПК запустится,
+# красный - несовместимо, серый - ещё не проверяли
+STATUS_COLORS = {
+    "compatible": [0.20, 0.70, 0.30, 1],
+    "warning": [0.95, 0.75, 0.05, 1],
+    "incompatible": [0.85, 0.20, 0.20, 1],
+    "unknown": [0.60, 0.60, 0.60, 1],
+}
+
+STATUS_ICONS = {
+    "compatible": "check-circle-outline",
+    "warning": "alert-outline",
+    "incompatible": "alert-circle-outline",
+    "unknown": "help-circle-outline",
+}
+
+
+def status_text(status, gender="m"):
+    if status == "compatible":
+        return COMPATIBLE.get(gender, "Совместимо")
+    if status == "incompatible":
+        return INCOMPATIBLE.get(gender, "Несовместимо")
+    if status == "warning":
+        return "Есть замечания"
+    return "Не проверено"
+
+
+class StatusRow(MDBoxLayout):
+    """Одна строка списка: CPU ........ Совместим (иконка в конце)."""
+
+    title = StringProperty("")
+    status_text = StringProperty("Не проверено")
+    status_color = ListProperty([0.60, 0.60, 0.60, 1])
+    status_icon = StringProperty("help-circle-outline")
 
 
 class OverviewScreen(MDScreen):
@@ -8,6 +58,8 @@ class OverviewScreen(MDScreen):
     compatibility_status = DictProperty({})
     compatibility_summary = StringProperty("Нажмите 'Проверить совместимость' для анализа")
     details_height = NumericProperty(0)
+
+    _rows = None
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -18,9 +70,33 @@ class OverviewScreen(MDScreen):
         from main import get_api_client
         self.api_client = get_api_client()
 
+    def on_kv_post(self, base_widget):
+        super().on_kv_post(base_widget)
+        self._rows = {}
+        for key, title, _gender in COMPONENTS:
+            row = StatusRow(title=title)
+            self._rows[key] = row
+            self.ids.rows_box.add_widget(row)
+        self.refresh_rows()
+
+    def on_compatibility_status(self, instance, value):
+        self.refresh_rows()
+
+    def refresh_rows(self):
+        if not self._rows:
+            return
+        for key, _title, gender in COMPONENTS:
+            row = self._rows.get(key)
+            if row is None:
+                continue
+            status = self.compatibility_status.get(key, "unknown")
+            row.status_text = status_text(status, gender)
+            row.status_color = STATUS_COLORS.get(status, STATUS_COLORS["unknown"])
+            row.status_icon = STATUS_ICONS.get(status, STATUS_ICONS["unknown"])
+
     def check_compatibility(self):
-        if not self.api_client or not self.api_client.token:
-            self.compatibility_summary = "Внимание: требуется авторизация"
+        if not self.api_client:
+            self.compatibility_summary = "Внимание: нет подключения к API"
             return
 
         components = {}
