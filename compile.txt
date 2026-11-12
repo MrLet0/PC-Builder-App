@@ -44,8 +44,8 @@ Windows: buildozer нативно НЕ работает. Нужен WSL2 (Ubuntu
 Отдельный venv нужен, чтобы не смешивать buildozer с .mac-venv, в котором
 запускается приложение.
 
-  python -m venv ./.venvs/buildozer
-  source /Users/mrleto/.venvs/buildozer/bin/activate
+  python -m venv ./.buildozer-venv/buildozer
+  source ./.buildozer-venv/buildozer/bin/activate
   pip install --upgrade pip setuptools wheel virtualenv
   pip install buildozer cython==0.29.34
   buildozer --version
