@@ -220,12 +220,14 @@ class CatalogScreen(MDScreen):
         return card
 
     def select_item(self, item):
-        # Определяем корректный ключ бэкенда по выбранному подтипу
-        backend_key = "cooler"  # default
-        if self.subtype == "air-cooler":
-            backend_key = "air_cooler"
-        elif self.subtype == "aio-cooler":
-            backend_key = "aio_cooler"
+        # Обычные категории называются так же, как в API. Исключение - кулеры:
+        # в каталоге это одна категория "cooler", а в API два отдельных типа.
+        backend_key = self.category
+        if self.category == "cooler":
+            backend_key = (
+                "aio_cooler" if self.subtype == "aio-cooler" else "air_cooler"
+            )
+
         app = MDApp.get_running_app()
         app.select_component(backend_key, item)
 
