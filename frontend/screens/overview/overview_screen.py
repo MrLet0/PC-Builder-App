@@ -10,17 +10,17 @@ from kivy.properties import (
     StringProperty,
 )
 
-# (ключ из API, подпись в списке, род для слов "Совместим/Совместима")
+# (ключ из API, подпись в списке)
 COMPONENTS = [
-    ("cpu", "CPU", "m"),
-    ("motherboard", "Материнская плата", "f"),
-    ("ram", "RAM", "f"),
-    ("gpu", "GPU", "f"),
-    ("storage", "Накопитель", "m"),
-    ("psu", "Блок питания", "m"),
-    ("case", "Корпус", "m"),
+    ("cpu", "CPU"),
+    ("motherboard", "Материнская плата"),
+    ("ram", "RAM"),
+    ("gpu", "GPU"),
+    ("storage", "Накопитель"),
+    ("psu", "Блок питания"),
+    ("case", "Корпус"),
     # Охлаждение — объединённая строка: в сборке стоит либо башенный кулер, либо СЖО
-    ("cooling", "Охлаждение", "n"),
+    ("cooling", "Охлаждение"),
 ]
 
 # Строка "cooling" собрана из двух типов охладителей, которые возвращает API.
@@ -28,9 +28,6 @@ COMPONENTS = [
 GROUPED_STATUS_SOURCES = {
     "cooling": ("air_cooler", "aio_cooler"),
 }
-
-COMPATIBLE = {"m": "Совместим", "f": "Совместима"}
-INCOMPATIBLE = {"m": "Несовместим", "f": "Несовместима"}
 
 # зелёный - всё в порядке, жёлтый - есть замечания, но ПК запустится,
 # красный - несовместимо, серый - ещё не проверяли
@@ -49,11 +46,11 @@ STATUS_ICONS = {
 }
 
 
-def status_text(status, gender="m"):
+def status_text(status):
     if status == "compatible":
-        return COMPATIBLE.get(gender, "Совместимо")
+        return "Совместимо"
     if status == "incompatible":
-        return INCOMPATIBLE.get(gender, "Несовместимо")
+        return "Несовместимо"
     if status == "warning":
         return "Есть замечания"
     return "Не проверено"
@@ -100,7 +97,7 @@ class OverviewScreen(MDScreen):
     def on_kv_post(self, base_widget):
         super().on_kv_post(base_widget)
         self._rows = {}
-        for key, title, _gender in COMPONENTS:
+        for key, title in COMPONENTS:
             row = StatusRow(title=title)
             self._rows[key] = row
             self.ids.rows_box.add_widget(row)
@@ -124,12 +121,12 @@ class OverviewScreen(MDScreen):
     def refresh_rows(self):
         if not self._rows:
             return
-        for key, _title, gender in COMPONENTS:
+        for key, _title in COMPONENTS:
             row = self._rows.get(key)
             if row is None:
                 continue
             status = self._status_for(key)
-            row.status_text = status_text(status, gender)
+            row.status_text = status_text(status)
             row.status_color = STATUS_COLORS.get(status, STATUS_COLORS["unknown"])
             row.status_icon = STATUS_ICONS.get(status, STATUS_ICONS["unknown"])
 
