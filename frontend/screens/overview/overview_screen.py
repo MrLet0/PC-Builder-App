@@ -1,7 +1,14 @@
 from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.screen import MDScreen
+from kivy.animation import Animation
 from kivy.clock import Clock
-from kivy.properties import DictProperty, ListProperty, StringProperty, NumericProperty
+from kivy.properties import (
+    BooleanProperty,
+    DictProperty,
+    ListProperty,
+    NumericProperty,
+    StringProperty,
+)
 
 # (ключ из API, подпись в списке, род для слов "Совместим/Совместима")
 COMPONENTS = [
@@ -66,6 +73,18 @@ class OverviewScreen(MDScreen):
     compatibility_status = DictProperty({})
     compatibility_summary = StringProperty("Нажмите 'Проверить совместимость' для анализа")
     details_height = NumericProperty(0)
+    # Прозрачность карточки с подробностями: анимируется вместе с высотой
+    details_opacity = NumericProperty(0)
+    # Открыты ли подробности (управляет иконкой и подписью кнопки)
+    details_open = BooleanProperty(False)
+    # Накопленный угол поворота иконки-шеврона.
+    # Растёт на 180° за каждое переключение: иконка меняется мгновенно,
+    # но угол в этот момент сдвинут на пол-оборота, поэтому визуально
+    # шеврон просто переворачивается, без подмены картинки.
+    chevron_angle = NumericProperty(0)
+
+    DETAILS_HEIGHT = 200
+    ANIM_DURATION = 0.25
 
     _rows = None
 
@@ -169,7 +188,25 @@ class OverviewScreen(MDScreen):
         self.refresh_rows()
 
     def toggle_details(self):
-        if self.details_height == 0:
-            self.details_height = 200
-        else:
-            self.details_height = 0
+        """Раскрывает/скрывает подробности с анимацией.
+
+        Шеврон переворачивается на пол-оборота, а карточка плавно меняет
+        высоту и прозрачность, чтобы переход не выглядел резким.
+        """
+        self.details_open = not self.details_open
+
+        # Иконка сменилась, поэтому сдвигаем угол на 180°: в этот момент
+        # новый шеврон выглядит так же, как старый, и рывка не видно.
+        self.chevron_angle += 180
+        Animation(
+            chevron_angle=self.chevron_angle + 180,
+            d=0.35,
+            t="out_back",
+        ).start(self)
+
+        Animation(
+            details_height=self.DETAILS_HEIGHT if self.details_open else 0,
+            details_opacity=1 if self.details_open else 0,
+            d=self.ANIM_DURATION,
+            t="out_cubic" if self.details_open else "in_cubic",
+        ).start(self)

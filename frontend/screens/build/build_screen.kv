@@ -451,6 +451,9 @@
                 pos_hint: {"center_x": 0.5, "center_y": 0.5}
                 on_release: root.clear_build()
 
+                MDButtonIcon:
+                    icon: "delete-outline"
+
                 MDButtonText:
                     text: "Очистить"
 
@@ -461,6 +464,9 @@
                 style: "filled"
                 pos_hint: {"center_x": 0.5, "center_y": 0.5}
                 on_release: root.save_build()
+
+                MDButtonIcon:
+                    icon: "content-save-outline"
 
                 MDButtonText:
                     text: "Сохранить"
