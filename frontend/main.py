@@ -177,6 +177,10 @@ class PCBuilderApp(MDApp):
         overview = self.root.ids.screen_manager.get_screen("overview")
 
         if hasattr(overview, "selected_components"):
+            # Кулеры: заменяем предыдущий (air_cooler/aio_cooler → ключ "cooler" в UI)
+            if category in ("air_cooler", "aio_cooler"):
+                overview.selected_components.pop("air_cooler", None)
+                overview.selected_components.pop("aio_cooler", None)
             overview.selected_components[category] = item
 
         self.root.ids.screen_manager.current = "build"

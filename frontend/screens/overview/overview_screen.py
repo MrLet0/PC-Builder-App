@@ -12,7 +12,15 @@ COMPONENTS = [
     ("storage", "Накопитель", "m"),
     ("psu", "Блок питания", "m"),
     ("case", "Корпус", "m"),
+    # Охлаждение — объединённая строка: в сборке стоит либо башенный кулер, либо СЖО
+    ("cooling", "Охлаждение", "n"),
 ]
+
+# Строка "cooling" собрана из двух типов охладителей, которые возвращает API.
+# Пользователь выбирает что-то одно, поэтому здесь просто выбираем наихудший статус.
+GROUPED_STATUS_SOURCES = {
+    "cooling": ("air_cooler", "aio_cooler"),
+}
 
 COMPATIBLE = {"m": "Совместим", "f": "Совместима"}
 INCOMPATIBLE = {"m": "Несовместим", "f": "Несовместима"}
@@ -82,6 +90,18 @@ class OverviewScreen(MDScreen):
     def on_compatibility_status(self, instance, value):
         self.refresh_rows()
 
+    def _status_for(self, key):
+        """Статус строки: для объединённых категорий — наихудший из источников."""
+        sources = GROUPED_STATUS_SOURCES.get(key)
+        if not sources:
+            return self.compatibility_status.get(key, "unknown")
+        priority = {"compatible": 0, "warning": 1, "incompatible": 2}
+        found = [self.compatibility_status[s] for s in sources
+                 if s in self.compatibility_status]
+        if not found:
+            return "unknown"
+        return max(found, key=lambda s: priority.get(s, 0))
+
     def refresh_rows(self):
         if not self._rows:
             return
@@ -89,7 +109,7 @@ class OverviewScreen(MDScreen):
             row = self._rows.get(key)
             if row is None:
                 continue
-            status = self.compatibility_status.get(key, "unknown")
+            status = self._status_for(key)
             row.status_text = status_text(status, gender)
             row.status_color = STATUS_COLORS.get(status, STATUS_COLORS["unknown"])
             row.status_icon = STATUS_ICONS.get(status, STATUS_ICONS["unknown"])
@@ -138,6 +158,15 @@ class OverviewScreen(MDScreen):
                 self.ids.details_label.text = "\n".join(lines)
         except Exception as e:
             self.compatibility_summary = f"Ошибка проверки: {str(e)}"
+
+    def reset_build(self):
+        """Очистка сборки: выбранные комплектующие, статусы совместимости и отчёт."""
+        self.selected_components.clear()
+        self.compatibility_status.clear()
+        self.compatibility_summary = "Нажмите 'Проверить совместимость' для анализа"
+        if "details_label" in self.ids:
+            self.ids.details_label.text = ""
+        self.refresh_rows()
 
     def toggle_details(self):
         if self.details_height == 0:

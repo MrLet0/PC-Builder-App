@@ -343,11 +343,11 @@ class CompatibilityEngine:
                 )
                 return
 
-        # Рекомендованная мощность БП для карты — Н
+        # Рекомендованная мощность БП для карты — З
         if psu and gpu.recommended_psu_watts and psu.wattage < gpu.recommended_psu_watts:
-            self._fail(
-                f"Блок питания {psu.wattage} Вт слабее рекомендованного для видеокарты "
-                f"({gpu.recommended_psu_watts} Вт)",
+            self._warn(
+                f"Блок питания {psu.wattage} Вт ниже рекомендованного производителем для "
+                f"видеокарты ({gpu.recommended_psu_watts} Вт)",
                 "gpu", "psu",
             )
             return
@@ -482,7 +482,7 @@ class CompatibilityEngine:
             if cpu and cooler.max_tdp_watts and cpu.tdp_watts > cooler.max_tdp_watts:
                 self._warn(
                     f"TDP процессора {cpu.tdp_watts} Вт выше расчётной мощности охлаждения "
-                    f"охладителя {cooler.name} ({cooler.max_tdp_watts} Вт)",
+                    f"охладителя {self._label(cooler, '')} ({cooler.max_tdp_watts} Вт)",
                     key, "cpu",
                 )
 

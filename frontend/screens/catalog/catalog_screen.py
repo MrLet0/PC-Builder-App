@@ -220,11 +220,14 @@ class CatalogScreen(MDScreen):
         return card
 
     def select_item(self, item):
+        # Определяем корректный ключ бэкенда по выбранному подтипу
+        backend_key = "cooler"  # default
+        if self.subtype == "air-cooler":
+            backend_key = "air_cooler"
+        elif self.subtype == "aio-cooler":
+            backend_key = "aio_cooler"
         app = MDApp.get_running_app()
-        app.select_component(
-            self.category,
-            item,
-        )
+        app.select_component(backend_key, item)
 
     def load_more(self):
         if self.loading or self.offset + self.limit >= self.total:

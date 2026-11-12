@@ -30,7 +30,7 @@
             MDBoxLayout:
                 orientation: "vertical"
                 spacing: "8dp"
-                padding: "0dp", "4dp"
+                padding: "0dp", "4dp", "0dp", "80dp"
                 adaptive_height: True
 
                 # Обычная сборка: 8 комплектующих
@@ -430,3 +430,37 @@
                             MDLabel:
                                 text: "СЖО"
                                 halign: "center"
+
+    # Нижняя панель: плавает поверх списка, ничего не закрашивает
+    MDBoxLayout:
+        id: actions_bar
+        size_hint_y: None
+        height: "72dp"
+        pos_hint: {"x": 0, "y": 0}
+        padding: "16dp", "8dp"
+        spacing: "8dp"
+        md_bg_color: 0, 0, 0, 0
+        opacity: 1 if root.mode == "main" else 0
+        disabled: root.mode != "main"
+
+        MDFloatLayout:
+            size_hint_x: 1
+
+            MDButton:
+                style: "tonal"
+                pos_hint: {"center_x": 0.5, "center_y": 0.5}
+                on_release: root.clear_build()
+
+                MDButtonText:
+                    text: "Очистить"
+
+        MDFloatLayout:
+            size_hint_x: 1
+
+            MDButton:
+                style: "filled"
+                pos_hint: {"center_x": 0.5, "center_y": 0.5}
+                on_release: root.save_build()
+
+                MDButtonText:
+                    text: "Сохранить"
