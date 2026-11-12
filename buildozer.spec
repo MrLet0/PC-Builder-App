@@ -9,7 +9,7 @@ version = 0.1
 # Source
 source.dir = ./frontend
 source.include_exts = py,kv,png,jpg,jpeg,atlas,json,ttf,otf
-source.exclude_dirs = __pycache__,tests,.git,bin,.venv,.mac-venv,.buildozer-venv
+source.exclude_dirs = __pycache__,tests,.git,bin,.venv,.mac-venv,.buildozer-venv,data,backend
 
 # Python and dependencies
 requirements = python3==3.14.2,hostpython3==3.14.2,kivy==2.3.2,kivymd==2.0.0,requests,materialyoucolor==3.0.3,materialshapes,pycairo,pillow,exceptiongroup,asyncgui,asynckivy,android
