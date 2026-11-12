@@ -7,6 +7,8 @@
     MDLabel:
         text: root.title
         adaptive_width: True
+        adaptive_height: True
+        pos_hint: {"center_y": .5}
 
     # Растягивается и прижимает статус к правому краю
     MDLabel:
@@ -16,6 +18,8 @@
     MDLabel:
         text: root.status_text
         adaptive_width: True
+        adaptive_height: True
+        pos_hint: {"center_y": .5}
         theme_text_color: "Custom"
         text_color: root.status_color
         bold: True
@@ -65,8 +69,7 @@
                 # Совместимость по комплектующим: CPU ........ Совместим
                 MDCard:
                     style: "outlined"
-                    size_hint_y: None
-                    height: "300dp"
+                    adaptive_height: True
                     radius: "12dp"
                     padding: "12dp"
 
@@ -74,6 +77,7 @@
                         id: rows_box
                         orientation: "vertical"
                         spacing: "2dp"
+                        adaptive_height: True
 
                 # Кнопка проверки
                 MDButton:
