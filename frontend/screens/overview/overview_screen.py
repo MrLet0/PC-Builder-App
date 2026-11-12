@@ -111,17 +111,31 @@ class OverviewScreen(MDScreen):
         try:
             result = self.api_client.check_compatibility(components)
             if result:
+                # Один компонент участвует в нескольких проверках (CPU-плата, RAM-плата,
+                # GPU-БП и т.д.), поэтому строка показывает наихудший из полученных статусов.
+                priority = {"compatible": 0, "warning": 1, "incompatible": 2}
                 self.compatibility_status.clear()
                 for item in result.get("results", []):
                     comp_type = item.get("component_type")
                     status = item.get("status")
-                    self.compatibility_status[comp_type] = status
+                    if not comp_type or not status:
+                        continue
+                    current = self.compatibility_status.get(comp_type)
+                    if current is None or priority.get(status, 0) > priority.get(current, 0):
+                        self.compatibility_status[comp_type] = status
 
                 self.compatibility_summary = result.get("summary", "Проверка завершена")
-                self.ids.details_label.text = "\n".join([
-                    f"{item.get('message', '')}"
-                    for item in result.get("results", [])
-                ])
+
+                # Одна и та же проблема записана на оба комплектующих — в деталях
+                # показываем сообщение один раз.
+                seen = set()
+                lines = []
+                for item in result.get("results", []):
+                    message = item.get("message", "")
+                    if message and message not in seen:
+                        seen.add(message)
+                        lines.append(message)
+                self.ids.details_label.text = "\n".join(lines)
         except Exception as e:
             self.compatibility_summary = f"Ошибка проверки: {str(e)}"
 
