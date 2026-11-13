@@ -229,8 +229,9 @@ HTTP Request → routes → services → repositories → models → PostgreSQL
   - `UNIQUE` constraint в БД на `email` и `username`
 - ✅ Хеширование паролей:
   ```python
-  from passlib.context import CryptContext
-  pwd_context = CryptContext(schemes=["bcrypt"])
+  from pwdlib import PasswordHash
+  from pwdlib.hashers.argon2 import Argon2Hasher
+  password_hash = PasswordHash((Argon2Hasher(),))
   ```
 - ✅ Подписанный токен с ограниченным сроком:
   ```python
@@ -346,7 +347,7 @@ PC-Builder-App/
 │   │   │   ├── build_service.py
 │   │   │   └── compatibility_service.py
 │   │   ├── utils/
-│   │   │   └── security.py          # JWT, bcrypt
+│   │   │   └── security.py          # JWT, Argon2id
 │   │   └── main.py                  # Главный файл
 │   ├── tests/
 │   │   └── test_api.py              # 12 автотестов
@@ -491,7 +492,7 @@ cd backend
 | 3. PostgreSQL | 12 таблиц, связи, constraints, индексы | ✅ 100% | **5/5** |
 | 4. ORM | Модели, repositories, CRUD, joinedload | ✅ 100% | **5/5** |
 | 5. Архитектура | Слои, тесты, обработка ошибок | ✅ 100% | **5/5** |
-| 6. Безопасность | JWT, bcrypt, валидация, защита | ✅ 100% | **+бонус** |
+| 6. Безопасность | JWT, Argon2id, валидация, защита | ✅ 100% | **+бонус** |
 
 **ИТОГО: 25/25 + БОНУС** 🏆
 
@@ -522,7 +523,7 @@ cd backend
 ✅ PostgreSQL 12 таблиц с миграциями  
 ✅ ORM SQLAlchemy с полным CRUD  
 ✅ Чистая архитектура + 12 тестов  
-✅ Полная безопасность JWT + bcrypt  
+✅ Полная безопасность JWT + Argon2id  
 
 ### Проект готов к сдаче до 17 ноября! 🚀
 

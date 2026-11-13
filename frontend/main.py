@@ -10,6 +10,7 @@ from screens.overview.overview_screen import OverviewScreen
 from screens.build.build_screen import BuildScreen
 from screens.settings.settings_screen import SettingsScreen
 from screens.catalog.catalog_screen import CatalogScreen
+from screens.filters.filters_screen import FiltersScreen
 from screens.login.login_screen import LoginScreen
 
 from api_client import APIClient
@@ -20,6 +21,8 @@ BASE_DIR = Path(__file__).resolve().parent
 
 # Глобальный API клиент
 _api_client = APIClient()
+# Восстанавливаем сохранённую сессию, чтобы не входить заново после перезапуска.
+_api_client.restore()
 
 
 def get_api_client():
@@ -44,6 +47,9 @@ MDBoxLayout:
 
         CatalogScreen:
             name: "catalog"
+
+        FiltersScreen:
+            name: "filters"
 
         LoginScreen:
             name: "login"
@@ -122,6 +128,10 @@ class PCBuilderApp(MDApp):
 
         Builder.load_file(
             str(BASE_DIR / "screens/catalog/catalog_screen.kv")
+        )
+
+        Builder.load_file(
+            str(BASE_DIR / "screens/filters/filters_screen.kv")
         )
 
         Builder.load_file(

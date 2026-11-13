@@ -17,7 +17,7 @@
 - **Фреймворк:** FastAPI
 - **БД:** PostgreSQL 18
 - **ORM:** SQLAlchemy 2.0
-- **Авторизация:** JWT (python-jose + passlib)
+- **Авторизация:** JWT (python-jose + pwdlib/Argon2id)
 
 ### Frontend (Kivy + KivyMD)
 - **Язык:** Python 3.12+
@@ -30,7 +30,6 @@
 - Все экраны реализованы (Overview, Build, Settings, Login, Catalog)
 - CRUD операции
 - Серверный поиск, фильтрация, сортировка
-- Пагинация
 - Валидация форм
 - Состояния загрузки/ошибок
 - Подключение к реальному API
@@ -84,7 +83,7 @@
 - Регистрация и авторизация
 - Валидация email/пароля
 - Проверка уникальности + UNIQUE в БД
-- Хеширование паролей (bcrypt)
+- Хеширование паролей (Argon2id через pwdlib)
 - JWT токены с ограниченным сроком
 - Authorization: Bearer
 - Защищённые endpoints (401, 403)
@@ -223,8 +222,9 @@ PC-Builder-App/
 
 ### Каталог
 - `GET /api/v1/catalog/{category}` - список комплектующих
-  - Параметры: `limit`, `offset`, `search`, `sort_by`, `order`
+  - Параметры: `search`, `sort_by`, `order` + любые поля фильтров из `/catalog/{category}/filters`
   - Категории: `cpus`, `gpus`, `motherboards`, `ram`, `storage`, `psus`, `cases`, `air-coolers`, `aio-coolers`
+- `GET /api/v1/catalog/{category}/filters` - доступные фильтры и их значения
 
 ### Совместимость
 - `POST /api/v1/compatibility/check` - проверка совместимости
@@ -278,7 +278,7 @@ PC-Builder-App/
 ### Catalog Screen
 - Поиск по названию и производителю
 - Сортировка (цена, название, производитель)
-- Пагинация (50 элементов на страницу)
+- Все товары категории загружаются сразу, без пагинации
 - Фильтрация
 
 ### Settings Screen
@@ -303,7 +303,7 @@ PC-Builder-App/
 - PostgreSQL 18
 - Alembic (миграции)
 - python-jose (JWT)
-- passlib (bcrypt)
+- pwdlib (Argon2id)
 - pytest (тесты)
 
 **Frontend:**
@@ -314,7 +314,7 @@ PC-Builder-App/
 ## 🔒 Безопасность
 
 - JWT токены с истечением (7 дней по умолчанию)
-- Хеширование паролей bcrypt
+- Хеширование паролей Argon2id (pwdlib)
 - Валидация email через email-validator
 - SQL-инъекции невозможны (ORM с параметрами)
 - Секреты в .env (не в git)

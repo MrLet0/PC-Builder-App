@@ -2,17 +2,47 @@ import json
 import requests
 from typing import Any
 
+from auth_store import load_auth, save_auth, clear_auth
+
 
 class APIClient:
     def __init__(self, base_url: str = "http://127.0.0.1:8000/api/v1"):
         self.base_url = base_url
         self.token: str | None = None
+        self.user: dict | None = None
 
     def set_token(self, token: str):
         self.token = token
 
     def clear_token(self):
         self.token = None
+        self.user = None
+
+    def restore(self):
+        """Восстанавливает токен и профиль из локального хранилища."""
+        data = load_auth()
+        token = data.get("token")
+        if not token:
+            return False
+        self.token = token
+        profile = {
+            key: data[key]
+            for key in ("email", "username", "full_name")
+            if data.get(key) is not None
+        }
+        self.user = profile or None
+        return True
+
+    def _persist_session(self):
+        if not self.token:
+            return
+        profile = self.user or {}
+        save_auth(
+            token=self.token,
+            email=profile.get("email"),
+            username=profile.get("username"),
+            full_name=profile.get("full_name"),
+        )
 
     def _get_headers(self) -> dict[str, str]:
         headers = {"Content-Type": "application/json"}
@@ -52,6 +82,7 @@ class APIClient:
         response = self._request("POST", "/auth/register", json=data)
         if response and "access_token" in response:
             self.set_token(response["access_token"])
+            self._load_profile()
         return response
 
     def login(self, email: str, password: str):
@@ -59,10 +90,36 @@ class APIClient:
         response = self._request("POST", "/auth/login", json=data)
         if response and "access_token" in response:
             self.set_token(response["access_token"])
+            self._load_profile()
         return response
+
+    def get_me(self):
+        return self._request("GET", "/auth/me")
+
+    def _load_profile(self):
+        """Подтягивает профиль по токену и сохраняет сессию локально."""
+        try:
+            me = self.get_me()
+        except requests.exceptions.RequestException:
+            me = None
+        if me:
+            self.user = {
+                "email": me.get("email"),
+                "username": me.get("username"),
+                "full_name": me.get("full_name"),
+            }
+        self._persist_session()
+
+    def refresh_me(self):
+        """Обновляет профиль с сервера (для показа актуальных данных)."""
+        if not self.token:
+            return None
+        self._load_profile()
+        return self.user
 
     def logout(self):
         self.clear_token()
+        clear_auth()
 
     # Builds endpoints
     def get_builds(self, limit: int = 50, offset: int = 0):
@@ -89,13 +146,21 @@ class APIClient:
         return self._request("DELETE", f"/builds/{build_id}")
 
     # Catalog endpoints
-    def get_catalog(self, category: str, limit: int = 50, offset: int = 0, search: str = None, sort_by: str = None, order: str = "asc"):
-        params = f"?limit={limit}&offset={offset}&order={order}"
+    def get_catalog(self, category: str, search: str = None,
+                    sort_by: str = None, order: str = "asc", filters: dict | None = None):
+        params = {"order": order}
         if search:
-            params += f"&search={search}"
+            params["search"] = search
         if sort_by:
-            params += f"&sort_by={sort_by}"
-        return self._request("GET", f"/catalog/{category}{params}")
+            params["sort_by"] = sort_by
+        if filters:
+            for field, values in filters.items():
+                if values:
+                    params[field] = list(values)
+        return self._request("GET", f"/catalog/{category}", params=params)
+
+    def get_catalog_filters(self, category: str):
+        return self._request("GET", f"/catalog/{category}/filters")
 
     # Compatibility endpoint
     def check_compatibility(self, components: dict[str, int]):

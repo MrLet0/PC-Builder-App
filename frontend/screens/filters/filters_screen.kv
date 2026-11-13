@@ -1,0 +1,68 @@
+<FiltersScreen>:
+    md_bg_color: self.theme_cls.backgroundColor
+
+    MDBoxLayout:
+        orientation: "vertical"
+        padding: "16dp"
+        spacing: "8dp"
+
+        MDBoxLayout:
+            adaptive_height: True
+            spacing: "8dp"
+
+            MDIconButton:
+                icon: "arrow-left"
+                on_release: root.go_back()
+
+            MDLabel:
+                text: "Фильтры"
+                font_style: "Title"
+                adaptive_height: True
+
+        MDLabel:
+            text: "Выберите значения и нажмите «Применить»"
+            theme_text_color: "Secondary"
+            adaptive_height: True
+
+        MDScrollView:
+            do_scroll_x: False
+
+            MDBoxLayout:
+                id: filters_container
+                orientation: "vertical"
+                spacing: "12dp"
+                padding: "0dp", "4dp", "0dp", "16dp"
+                adaptive_height: True
+
+        MDBoxLayout:
+            size_hint_y: None
+            height: "56dp"
+            spacing: "8dp"
+
+            MDFloatLayout:
+                size_hint_x: 1
+
+                MDButton:
+                    style: "tonal"
+                    pos_hint: {"center_x": 0.5, "center_y": 0.5}
+                    on_release: root.reset()
+
+                    MDButtonIcon:
+                        icon: "filter-remove-outline"
+
+                    MDButtonText:
+                        text: "Сбросить"
+
+            MDFloatLayout:
+                size_hint_x: 1
+
+                MDButton:
+                    style: "filled"
+                    pos_hint: {"center_x": 0.5, "center_y": 0.5}
+                    on_release: root.apply()
+
+                    MDButtonIcon:
+                        icon: "check"
+
+                    MDButtonText:
+                        text: "Применить"

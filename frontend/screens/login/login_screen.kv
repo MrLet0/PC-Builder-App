@@ -40,8 +40,9 @@
                     padding: "16dp"
 
                     MDBoxLayout:
+                        id: form_container
                         orientation: "vertical"
-                        spacing: "22dp"
+                        spacing: "30dp"
                         adaptive_height: True
 
                         # Email
@@ -59,12 +60,11 @@
                                 mode: "persistent"
 
                         # Пароль
-                        MDTextField:
+                        PasswordField:
                             id: password_field
                             mode: "outlined"
                             size_hint_y: None
                             height: "56dp"
-                            password: True
 
                             MDTextFieldHintText:
                                 text: "Пароль"
@@ -73,43 +73,10 @@
                                 text: "Минимум 8 символов"
                                 mode: "persistent"
 
-                        # Поля регистрации
-                        MDBoxLayout:
-                            orientation: "vertical"
-                            spacing: "22dp"
-                            size_hint_y: None
-                            height: self.minimum_height if root.mode == "register" else 0
-                            opacity: 1 if root.mode == "register" else 0
-                            disabled: root.mode != "register"
-
-                            # Username (только для регистрации)
-                            MDTextField:
-                                id: username_field
-                                mode: "outlined"
-                                size_hint_y: None
-                                height: "56dp"
-
-                                MDTextFieldHintText:
-                                    text: "Имя пользователя"
-
-                                MDTextFieldHelperText:
-                                    text: "Минимум 3 символа"
-                                    mode: "persistent"
-
-                            # Подтверждение пароля (только для регистрации)
-                            MDTextField:
-                                id: password_confirm_field
-                                mode: "outlined"
-                                size_hint_y: None
-                                height: "56dp"
-                                password: True
-
-                                MDTextFieldHintText:
-                                    text: "Подтвердите пароль"
-
-                                MDTextFieldHelperText:
-                                    text: "Пароли должны совпадать"
-                                    mode: "persistent"
+                        # Поля регистрации (username и подтверждение пароля)
+                        # добавляются/удаляются из form_container в Python,
+                        # чтобы у них не было disabled-раскраски (серый текст)
+                        # и отступ между всеми полями был одинаковым.
 
                         # Сообщение об ошибке
                         MDLabel:

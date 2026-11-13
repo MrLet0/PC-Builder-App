@@ -34,13 +34,7 @@ class CatalogItemResponse(BaseModel):
     image_path: str | None
 
 
-class PaginationResponse(BaseModel):
-    total: int
-    limit: int
-    offset: int
-
-
 class CatalogResponse(BaseModel):
     category: str
     items: list[dict]
-    pagination: PaginationResponse
+    total: int

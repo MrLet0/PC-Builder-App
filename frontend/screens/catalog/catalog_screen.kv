@@ -19,6 +19,10 @@
                 font_style: "Title"
                 adaptive_height: True
 
+            MDIconButton:
+                icon: "filter-variant"
+                on_release: root.open_filters()
+
         MDLabel:
             id: status_label
             text: "Выберите комплектующее"
@@ -34,11 +38,3 @@
                 adaptive_height: True
                 spacing: "8dp"
                 padding: "0dp", "4dp"
-
-#        MDButton:
-#            style: "outlined"
-#            pos_hint: {"center_x": 0.5}
-#            on_release: root.load_more()
-#
-#            MDButtonText:
-#                text: "Загрузить ещё"

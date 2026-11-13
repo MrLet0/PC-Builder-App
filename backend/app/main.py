@@ -1,5 +1,8 @@
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from app.db.session import engine
@@ -23,6 +26,12 @@ app.include_router(catalog.router)
 app.include_router(auth.router)
 app.include_router(builds.router)
 app.include_router(compatibility.router)
+
+# Фото комплектующих хранятся в БД как пути. Отдаём каталог data/assets
+# по /media, чтобы относительные пути вида "cpu/123.jpg" были доступны клиенту.
+MEDIA_ROOT = Path(__file__).resolve().parents[2] / "data" / "assets"
+MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+app.mount("/media", StaticFiles(directory=MEDIA_ROOT), name="media")
 
 
 @app.get("/api/v1/health", tags=["System"])

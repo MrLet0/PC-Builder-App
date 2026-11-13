@@ -28,11 +28,41 @@ class SettingsScreen(MDScreen):
             self.current_theme = style if style in ("light", "dark") else "dark"
 
     def check_auth_status(self):
-        if self.api_client and self.api_client.token:
+        client = self.api_client
+        if client and client.token:
             self.is_logged_in = True
-            self.user_name = "User"
-            self.user_email = "user@example.com"
+            if client.user:
+                self._apply_user(client.user)
+            else:
+                # Профиль ещё не подтянут (например, токен восстановлен из
+                # локального хранилища) — запрашиваем его с сервера.
+                Clock.schedule_once(self._refresh_user, 0)
         else:
+            self.is_logged_in = False
+            self.user_name = ""
+            self.user_email = ""
+
+    def _apply_user(self, user: dict):
+        self.user_name = (
+            user.get("username")
+            or user.get("full_name")
+            or "Пользователь"
+        )
+        self.user_email = user.get("email") or ""
+
+    def _refresh_user(self, dt=None):
+        client = self.api_client
+        if not client or not client.token:
+            return
+        try:
+            user = client.refresh_me()
+        except Exception:
+            return
+        if user:
+            self._apply_user(user)
+        else:
+            # Токен недействителен — сбрасываем локальную сессию.
+            client.logout()
             self.is_logged_in = False
             self.user_name = ""
             self.user_email = ""

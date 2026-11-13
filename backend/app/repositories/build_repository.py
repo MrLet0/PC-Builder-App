@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, lazyload, selectinload
 from app.models.build import Build
 from app.models.build_component import BuildComponent
 from app.schemas.build import BuildCreate, BuildUpdate
@@ -9,7 +9,9 @@ class BuildRepository:
         self.db = db
 
     def get_by_id(self, build_id: int, user_id: int | None = None) -> Build | None:
-        query = self.db.query(Build).options(joinedload(Build.components))
+        # Одна сборка: компоненты забираем вторым запросом пачкой (selectin),
+        # без дублирования строк сборки, как было бы с joinedload.
+        query = self.db.query(Build).options(selectinload(Build.components))
         if user_id is not None:
             query = query.filter(Build.id == build_id, Build.owner_id == user_id)
         else:
@@ -17,7 +19,13 @@ class BuildRepository:
         return query.first()
 
     def get_all_by_user(self, user_id: int, limit: int = 50, offset: int = 0) -> tuple[list[Build], int]:
-        query = self.db.query(Build).filter(Build.owner_id == user_id)
+        # Списку сборок компоненты не нужны (BuildListResponse их не содержит),
+        # поэтому для этого запроса оставляем их незагруженными.
+        query = (
+            self.db.query(Build)
+            .options(lazyload(Build.components))
+            .filter(Build.owner_id == user_id)
+        )
         total = query.count()
         builds = query.order_by(Build.updated_at.desc()).limit(limit).offset(offset).all()
         return builds, total

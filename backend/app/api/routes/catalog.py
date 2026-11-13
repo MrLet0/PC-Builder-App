@@ -1,8 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from app.api.dependencies import get_db
 from app.repositories.catalog_repository import CatalogRepository
-from app.schemas import CatalogResponse, PaginationResponse
+from app.schemas import CatalogResponse
 
 router = APIRouter(prefix="/api/v1/catalog", tags=["Catalog"])
 
@@ -12,12 +12,28 @@ CATALOG_MAPPING = {
     "air-coolers": "air_cooler", "aio-coolers": "aio_cooler", "cases": "case"
 }
 
+RESERVED_QUERY_PARAMS = {"search", "sort_by", "order"}
+
+
+@router.get("/{category}/filters")
+def get_catalog_filters(category: str, db: Session = Depends(get_db)):
+    """Доступные фильтры и их значения для категории каталога."""
+    internal_category = CATALOG_MAPPING.get(category)
+    if internal_category is None:
+        raise HTTPException(status_code=404, detail=f"Unknown category: {category}")
+
+    catalog_repo = CatalogRepository(db)
+    try:
+        filters = catalog_repo.get_filter_options(internal_category)
+        return {"category": category, "filters": filters}
+    except Exception:
+        raise HTTPException(status_code=500, detail="Failed to retrieve catalog filters")
+
 
 @router.get("/{category}", response_model=CatalogResponse)
 def get_catalog(
     category: str,
-    limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    request: Request,
     search: str | None = Query(default=None, max_length=100),
     sort_by: str | None = Query(default=None, max_length=50),
     order: str = Query(default="asc", pattern="^(asc|desc)$"),
@@ -26,14 +42,25 @@ def get_catalog(
     internal_category = CATALOG_MAPPING.get(category)
     if internal_category is None:
         raise HTTPException(status_code=404, detail=f"Unknown category: {category}")
+
+    # Любые query-параметры кроме служебных считаем фильтрами.
+    # Репозиторий применяет только поля из белого списка FILTER_FIELDS.
+    filters = {
+        key: request.query_params.getlist(key)
+        for key in request.query_params.keys()
+        if key not in RESERVED_QUERY_PARAMS
+    }
+
     catalog_repo = CatalogRepository(db)
     try:
-        items, total = catalog_repo.get_by_category(internal_category, limit, offset, search, sort_by, order)
+        items, total = catalog_repo.get_by_category(
+            internal_category, search, sort_by, order, filters
+        )
         items_dict = [{k: v for k, v in item.__dict__.items() if not k.startswith("_")} for item in items]
         return CatalogResponse(
             category=category,
             items=items_dict,
-            pagination=PaginationResponse(total=total, limit=limit, offset=offset),
+            total=total,
         )
     except Exception:
         raise HTTPException(status_code=500, detail="Failed to retrieve catalog")

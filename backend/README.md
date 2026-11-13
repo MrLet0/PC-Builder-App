@@ -120,7 +120,7 @@ JWT токены с Bearer авторизацией:
 
 ### Каталог
 - `GET /api/v1/catalog/{category}` - список комплектующих
-  - Параметры: `limit`, `offset`, `search`, `sort_by`, `order`
+  - Параметры: `search`, `sort_by`, `order` + поля фильтров
   - Категории: `cpus`, `gpus`, `motherboards`, `ram`, `storage`, `psus`, `cases`, `air-coolers`, `aio-coolers`
 
 ### Совместимость
@@ -171,7 +171,7 @@ JWT токены с Bearer авторизацией:
 
 ### Кейс 6: Безопасность (100%)
 - ✅ JWT токены
-- ✅ Хеширование паролей (bcrypt)
+- ✅ Хеширование паролей (Argon2id через pwdlib)
 - ✅ Валидация email/пароля
 - ✅ Проверка уникальности при регистрации
 - ✅ UNIQUE в БД

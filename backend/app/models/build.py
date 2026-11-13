@@ -36,5 +36,6 @@ class Build(Base):
     components: Mapped[List["BuildComponent"]] = relationship(
         "BuildComponent",
         back_populates="build",
-        cascade="all, delete-orphan"
+        cascade="all, delete-orphan",
+        lazy="selectin",
     )
