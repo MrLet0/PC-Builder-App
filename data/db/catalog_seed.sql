@@ -120,4 +120,134 @@ VALUES
 ('North XL', 'Fractal Design', ARRAY['E-ATX', 'ATX', 'Micro-ATX', 'Mini-ITX'], 413, 185, NULL, 'ATX', '[{"position":"front","fan_size_mm":140,"quantity":2},{"position":"rear","fan_size_mm":120,"quantity":1}]'::jsonb, NULL, NULL, '[{"position":"front","radiator_size_mm":360},{"position":"top","radiator_size_mm":240},{"position":"rear","radiator_size_mm":120}]'::jsonb, '[{"type":"2.5_inch","quantity":2},{"type":"3.5_inch","quantity":2}]'::jsonb, NULL, '[{"type":"USB-A","quantity":2},{"type":"USB-C","quantity":1},{"type":"audio_combo_jack","quantity":1}]'::jsonb, 'Tempered glass'),
 ('3500X', 'Corsair', ARRAY['E-ATX', 'ATX', 'Micro-ATX', 'Mini-ITX'], NULL, NULL, NULL, 'ATX', '[{"position":"front","fan_size_mm":120,"quantity":3},{"position":"side","fan_size_mm":120,"quantity":3},{"position":"bottom","fan_size_mm":120,"quantity":2},{"position":"rear","fan_size_mm":120,"quantity":1}]'::jsonb, NULL, NULL, '[{"position":"side","radiator_size_mm":360},{"position":"top","radiator_size_mm":360},{"position":"bottom","radiator_size_mm":240}]'::jsonb, '[{"type":"2.5_inch","quantity":2},{"type":"3.5_inch","quantity":2}]'::jsonb, NULL, '[{"type":"USB-A","quantity":2},{"type":"USB-C","quantity":1},{"type":"audio_combo_jack","quantity":1}]'::jsonb, 'Tempered glass');
 
+-- Пути к фотографиям. Файлы лежат в data/assets, backend отдаёт их
+-- по /media, поэтому в БД хранится путь относительно корня проекта.
+-- Сгенерировано tools/fetch_component_images.py --emit-seed-sql.
+UPDATE public.cpu AS t SET image_path = v.image_path
+FROM (VALUES
+  ('Ryzen 5 9600X', 'data/assets/cpu/1.jpg'),
+  ('Ryzen 7 9800X3D', 'data/assets/cpu/2.jpg'),
+  ('Core i5-14600K', 'data/assets/cpu/3.jpg'),
+  ('Core Ultra 5 245K', 'data/assets/cpu/4.jpg'),
+  ('Ryzen 5 7600', 'data/assets/cpu/5.jpg'),
+  ('Ryzen 7 7700', 'data/assets/cpu/6.jpg'),
+  ('Ryzen 9 9950X', 'data/assets/cpu/7.jpg'),
+  ('Ryzen 7 9700X', 'data/assets/cpu/8.jpg'),
+  ('Core i5-13600K', 'data/assets/cpu/9.jpg'),
+  ('Core i7-14700K', 'data/assets/cpu/10.jpg'),
+  ('Core Ultra 7 265K', 'data/assets/cpu/11.jpg'),
+  ('Core Ultra 9 285K', 'data/assets/cpu/12.jpg')
+) AS v(name, image_path)
+WHERE t.name = v.name;
+
+UPDATE public.gpu AS t SET image_path = v.image_path
+FROM (VALUES
+  ('GeForce RTX 4060', 'data/assets/gpu/1.jpg'),
+  ('GeForce RTX 5090', 'data/assets/gpu/2.jpg'),
+  ('Arc B580', 'data/assets/gpu/3.jpg'),
+  ('Radeon RX 9070 XT (GPU reference specifications)', 'data/assets/gpu/4.jpg'),
+  ('GeForce RTX 5070', 'data/assets/gpu/5.jpg'),
+  ('GeForce RTX 5070 Ti', 'data/assets/gpu/6.jpg'),
+  ('GeForce RTX 5080', 'data/assets/gpu/7.jpg'),
+  ('Arc B570', 'data/assets/gpu/8.jpg'),
+  ('GeForce RTX 4070 SUPER', 'data/assets/gpu/9.jpg'),
+  ('GeForce RTX 5060 Ti 16GB', 'data/assets/gpu/10.jpg'),
+  ('Radeon RX 9070', 'data/assets/gpu/11.jpg'),
+  ('Radeon RX 9060 XT 16GB (GPU reference specifications)', 'data/assets/gpu/12.jpg')
+) AS v(name, image_path)
+WHERE t.name = v.name;
+
+UPDATE public.motherboard AS t SET image_path = v.image_path
+FROM (VALUES
+  ('ROG STRIX B650E-F GAMING WIFI', 'data/assets/motherboard/1.jpg'),
+  ('MAG B650 TOMAHAWK WIFI', 'data/assets/motherboard/2.jpg'),
+  ('Z790 AORUS ELITE AX', 'data/assets/motherboard/3.jpg'),
+  ('TUF GAMING B850-PLUS WIFI', 'data/assets/motherboard/4.jpg'),
+  ('MAG B850 TOMAHAWK WIFI', 'data/assets/motherboard/5.jpg'),
+  ('B850 AORUS ELITE WIFI7', 'data/assets/motherboard/6.jpg'),
+  ('MAG X870 TOMAHAWK WIFI', 'data/assets/motherboard/7.jpg'),
+  ('TUF GAMING Z790-PLUS WIFI', 'data/assets/motherboard/8.jpg'),
+  ('B760 GAMING PLUS WIFI', 'data/assets/motherboard/9.jpg'),
+  ('B650 AORUS ELITE AX', 'data/assets/motherboard/10.jpg')
+) AS v(name, image_path)
+WHERE t.name = v.name;
+
+UPDATE public.ram AS t SET image_path = v.image_path
+FROM (VALUES
+  ('FURY Beast DDR5 32GB Kit (2x16GB) 6000MT/s', 'data/assets/ram/1.jpg'),
+  ('Vengeance DDR5 32GB Kit (2x16GB) 6000MT/s', 'data/assets/ram/2.jpg'),
+  ('Ripjaws S5 DDR5 32GB Kit (2x16GB) 6000MT/s', 'data/assets/ram/3.jpg'),
+  ('FURY Beast DDR5 64GB Kit (2x32GB) 6000MT/s', 'data/assets/ram/4.jpg'),
+  ('Vengeance DDR5 64GB Kit (2x32GB) 6000MT/s', 'data/assets/ram/5.jpg'),
+  ('Flare X5 DDR5 32GB Kit (2x16GB) 6000MT/s', 'data/assets/ram/6.jpg'),
+  ('Dominator Titanium DDR5 48GB Kit (2x24GB) 7200MT/s', 'data/assets/ram/7.jpg'),
+  ('FURY Renegade DDR5 32GB Kit (2x16GB) 6400MT/s', 'data/assets/ram/8.jpg')
+) AS v(name, image_path)
+WHERE t.name = v.name;
+
+UPDATE public.storage AS t SET image_path = v.image_path
+FROM (VALUES
+  ('990 PRO 1TB', 'data/assets/storage/1.jpg'),
+  ('WD_BLACK SN850X 1TB', 'data/assets/storage/2.jpg'),
+  ('990 PRO 2TB', 'data/assets/storage/3.jpg'),
+  ('WD_BLACK SN850X 2TB', 'data/assets/storage/4.jpg'),
+  ('WD_BLACK SN770 1TB', 'data/assets/storage/5.jpg'),
+  ('Crucial T500 1TB', 'data/assets/storage/6.jpg'),
+  ('Solidigm P44 Pro 1TB', 'data/assets/storage/7.jpg'),
+  ('Samsung 9100 PRO 1TB', 'data/assets/storage/8.jpg'),
+  ('Kingston KC3000 1TB', 'data/assets/storage/9.jpg'),
+  ('Seagate FireCuda 530 1TB', 'data/assets/storage/10.jpg'),
+  ('Samsung 870 EVO 1TB', 'data/assets/storage/11.jpg'),
+  ('WD Red SN700 1TB', 'data/assets/storage/12.jpg')
+) AS v(name, image_path)
+WHERE t.name = v.name;
+
+UPDATE public.psu AS t SET image_path = v.image_path
+FROM (VALUES
+  ('FOCUS GX-850 ATX 3.1', 'data/assets/psu/1.jpg'),
+  ('Pure Power 12 M 750W', 'data/assets/psu/2.jpg'),
+  ('RM850x (2021)', 'data/assets/psu/3.jpg'),
+  ('FOCUS GX-750 ATX 3.1', 'data/assets/psu/4.jpg'),
+  ('RM750e (2023)', 'data/assets/psu/5.jpg'),
+  ('MAG A850GL PCIE5', 'data/assets/psu/6.jpg'),
+  ('Pure Power 12 M 850W', 'data/assets/psu/7.jpg'),
+  ('RM1000x (2024)', 'data/assets/psu/8.jpg')
+) AS v(name, image_path)
+WHERE t.name = v.name;
+
+UPDATE public.pc_case AS t SET image_path = v.image_path
+FROM (VALUES
+  ('LANCOOL 216', 'data/assets/pc_case/1.jpg'),
+  ('North', 'data/assets/pc_case/2.jpg'),
+  ('H7 Flow (2024)', 'data/assets/pc_case/3.jpg'),
+  ('4000D AIRFLOW', 'data/assets/pc_case/4.jpg'),
+  ('H5 Flow (2022)', 'data/assets/pc_case/5.jpg'),
+  ('Pop Air', 'data/assets/pc_case/6.jpg'),
+  ('North XL', 'data/assets/pc_case/7.jpg'),
+  ('3500X', 'data/assets/pc_case/8.jpg')
+) AS v(name, image_path)
+WHERE t.name = v.name;
+
+UPDATE public.air_cooler AS t SET image_path = v.image_path
+FROM (VALUES
+  ('NH-D15 G2', 'data/assets/air_cooler/1.jpg'),
+  ('AK620', 'data/assets/air_cooler/2.jpg'),
+  ('Freezer 36', 'data/assets/air_cooler/3.jpg'),
+  ('Peerless Assassin 120 SE', 'data/assets/air_cooler/4.jpg'),
+  ('AK400', 'data/assets/air_cooler/5.jpg'),
+  ('Phantom Spirit 120 SE', 'data/assets/air_cooler/6.jpg')
+) AS v(name, image_path)
+WHERE t.name = v.name;
+
+UPDATE public.aio_cooler AS t SET image_path = v.image_path
+FROM (VALUES
+  ('Liquid Freezer III 240', 'data/assets/aio_cooler/1.jpg'),
+  ('Kraken 240', 'data/assets/aio_cooler/2.jpg'),
+  ('iCUE LINK H150i RGB', 'data/assets/aio_cooler/3.jpg'),
+  ('Liquid Freezer III 360', 'data/assets/aio_cooler/4.jpg'),
+  ('Galahad II Trinity 360', 'data/assets/aio_cooler/5.jpg'),
+  ('LS720 SE', 'data/assets/aio_cooler/6.jpg')
+) AS v(name, image_path)
+WHERE t.name = v.name;
+
 COMMIT;
