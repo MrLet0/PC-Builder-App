@@ -84,29 +84,6 @@
                         spacing: "2dp"
                         adaptive_height: True
 
-                # Кнопка проверки
-                MDButton:
-                    style: "elevated"
-                    size_hint_y: None
-                    height: "48dp"
-                    on_release: root.check_compatibility()
-
-                    MDButtonText:
-                        text: "Проверить совместимость"
-                        font_style: "Label"
-
-                # Статус
-                MDCard:
-                    style: "outlined"
-                    adaptive_height: True
-                    radius: "12dp"
-                    padding: "12dp"
-
-                    MDLabel:
-                        text: root.compatibility_summary
-                        adaptive_height: True
-                        theme_text_color: "Secondary"
-
                 # Раскрытие подробностей: одна кнопка по центру,
                 # иконка-шеврон поворачивается при переключении
                 MDButton:

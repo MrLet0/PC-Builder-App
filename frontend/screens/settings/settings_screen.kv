@@ -83,6 +83,38 @@
                             MDButtonText:
                                 text: "Войти" if not root.is_logged_in else "Выйти"
 
+                # Мои сборки
+                MDCard:
+                    style: "outlined"
+                    adaptive_height: True
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "8dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: "Мои сборки"
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDLabel:
+                            text: "Сохранённые в аккаунте сборки ПК"
+                            theme_text_color: "Secondary"
+                            font_size: "14sp"
+                            adaptive_height: True
+
+                        MDButton:
+                            style: "elevated"
+                            size_hint_y: None
+                            height: "48dp"
+                            on_release: root.open_my_builds()
+
+                            MDButtonText:
+                                text: "Открыть"
+
                 # Тема приложения
                 MDCard:
                     style: "outlined"

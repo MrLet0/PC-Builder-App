@@ -43,11 +43,7 @@ class SettingsScreen(MDScreen):
             self.user_email = ""
 
     def _apply_user(self, user: dict):
-        self.user_name = (
-            user.get("username")
-            or user.get("full_name")
-            or "Пользователь"
-        )
+        self.user_name = user.get("username") or "Пользователь"
         self.user_email = user.get("email") or ""
 
     def _refresh_user(self, dt=None):
@@ -82,6 +78,12 @@ class SettingsScreen(MDScreen):
 
     def open_login(self):
         self.manager.current = "login"
+
+    def open_my_builds(self):
+        if not self.is_logged_in:
+            self.open_login()
+            return
+        self.manager.current = "my_builds"
 
     def logout(self):
         if self.api_client:

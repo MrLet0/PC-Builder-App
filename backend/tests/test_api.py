@@ -1,10 +1,20 @@
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import ARRAY, create_engine
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import sessionmaker
 from app.main import app
 from app.db.session import Base
 from app.api.dependencies import get_db
+from app.models.catalog import CPU, GPU
+
+
+# PostgreSQL-массивы в SQLite не поддерживаются. Для тестов достаточно
+# отрендерить их как JSON: сами массивы в тестах не используются.
+@compiles(ARRAY, "sqlite")
+def _compile_array_for_sqlite(element, compiler, **kw):
+    return "JSON"
+
 
 SQLALCHEMY_TEST_DATABASE_URL = "sqlite:///./test.db"
 engine = create_engine(SQLALCHEMY_TEST_DATABASE_URL, connect_args={"check_same_thread": False})
@@ -32,11 +42,45 @@ def test_user(client):
         "username": "testuser",
         "password": "testpass123",
         "password_confirm": "testpass123",
-        "full_name": "Test User"
     })
     assert response.status_code == 201
     token = response.json()["access_token"]
     return {"token": token, "email": "test@example.com"}
+
+
+@pytest.fixture
+def cpu_id(client):
+    db = TestingSessionLocal()
+    cpu = CPU(
+        name="Test CPU",
+        manufacturer="Test",
+        socket="AM5",
+        cores=8,
+        threads=16,
+        tdp_watts=105,
+    )
+    db.add(cpu)
+    db.commit()
+    db.refresh(cpu)
+    value = cpu.id
+    db.close()
+    return value
+
+
+@pytest.fixture
+def gpu_id(client):
+    db = TestingSessionLocal()
+    gpu = GPU(
+        name="Test GPU",
+        manufacturer="Test",
+        tdp_watts=220,
+    )
+    db.add(gpu)
+    db.commit()
+    db.refresh(gpu)
+    value = gpu.id
+    db.close()
+    return value
 
 def test_health_check(client):
     response = client.get("/api/v1/health")
@@ -135,6 +179,98 @@ def test_delete_build(client, test_user):
         headers={"Authorization": f"Bearer {test_user['token']}"}
     )
     assert response.status_code == 204
+
+def test_create_build_with_components(client, test_user, cpu_id):
+    response = client.post(
+        "/api/v1/builds",
+        json={
+            "name": "Build with CPU",
+            "components": [{"component_type": "cpu", "component_id": cpu_id}],
+        },
+        headers={"Authorization": f"Bearer {test_user['token']}"},
+    )
+    assert response.status_code == 201
+    components = response.json()["components"]
+    assert len(components) == 1
+    assert components[0]["component_type"] == "cpu"
+    assert components[0]["component_id"] == cpu_id
+    assert components[0]["name"] == "Test CPU"
+
+
+def test_update_build_replaces_components(client, test_user, cpu_id, gpu_id):
+    create_response = client.post(
+        "/api/v1/builds",
+        json={
+            "name": "Build with CPU",
+            "components": [{"component_type": "cpu", "component_id": cpu_id}],
+        },
+        headers={"Authorization": f"Bearer {test_user['token']}"},
+    )
+    build_id = create_response.json()["id"]
+
+    response = client.put(
+        f"/api/v1/builds/{build_id}",
+        json={"components": [{"component_type": "gpu", "component_id": gpu_id}]},
+        headers={"Authorization": f"Bearer {test_user['token']}"},
+    )
+    assert response.status_code == 200
+    components = response.json()["components"]
+    assert [component["component_type"] for component in components] == ["gpu"]
+    assert components[0]["name"] == "Test GPU"
+
+
+def test_build_components_are_unique(client, test_user, cpu_id):
+    response = client.post(
+        "/api/v1/builds",
+        json={
+            "name": "Duplicate CPU",
+            "components": [
+                {"component_type": "cpu", "component_id": cpu_id},
+                {"component_type": "cpu", "component_id": cpu_id},
+            ],
+        },
+        headers={"Authorization": f"Bearer {test_user['token']}"},
+    )
+    assert response.status_code == 422
+
+
+def test_only_owner_can_update_or_delete_build(client, test_user):
+    create_response = client.post(
+        "/api/v1/builds",
+        json={"name": "Owner build", "components": []},
+        headers={"Authorization": f"Bearer {test_user['token']}"},
+    )
+    build_id = create_response.json()["id"]
+
+    second_user = client.post("/api/v1/auth/register", json={
+        "email": "second@example.com",
+        "username": "seconduser",
+        "password": "testpass123",
+        "password_confirm": "testpass123",
+    })
+    assert second_user.status_code == 201
+    second_token = second_user.json()["access_token"]
+
+    update_response = client.put(
+        f"/api/v1/builds/{build_id}",
+        json={"name": "Hacked"},
+        headers={"Authorization": f"Bearer {second_token}"},
+    )
+    assert update_response.status_code == 403
+
+    delete_response = client.delete(
+        f"/api/v1/builds/{build_id}",
+        headers={"Authorization": f"Bearer {second_token}"},
+    )
+    assert delete_response.status_code == 403
+
+    owner_response = client.get(
+        f"/api/v1/builds/{build_id}",
+        headers={"Authorization": f"Bearer {test_user['token']}"},
+    )
+    assert owner_response.status_code == 200
+    assert owner_response.json()["name"] == "Owner build"
+
 
 def test_unauthorized_access(client):
     response = client.get("/api/v1/builds")

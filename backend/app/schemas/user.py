@@ -7,12 +7,12 @@ class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=100)
     password: str = Field(min_length=8, max_length=100)
     password_confirm: str
-    full_name: str | None = Field(default=None, max_length=255)
 
 
+# Полей для обновления профиля в текущей версии нет, но схема сохранена:
+# endpoints обновления пользователя подключаются к ней.
 class UserUpdate(BaseModel):
-    full_name: str | None = Field(default=None, max_length=255)
-    avatar_url: str | None = Field(default=None, max_length=512)
+    pass
 
 
 class UserResponse(BaseModel):
@@ -20,8 +20,6 @@ class UserResponse(BaseModel):
     id: int
     email: str
     username: str
-    full_name: str | None
-    avatar_url: str | None
     created_at: datetime
     updated_at: datetime
 

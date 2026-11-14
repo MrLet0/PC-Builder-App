@@ -23,6 +23,18 @@
                 theme_text_color: "Secondary"
                 adaptive_height: True
 
+        # Название будущей сборки в аккаунте
+        MDTextField:
+            id: build_name_field
+            mode: "outlined"
+            size_hint_y: None
+            height: "56dp" if root.mode == "main" else 0
+            opacity: 1 if root.mode == "main" else 0
+            disabled: root.mode != "main"
+
+            MDTextFieldHintText:
+                text: "Название сборки"
+
         # Единственный непосредственный дочерний элемент ScrollView
         MDScrollView:
             do_scroll_x: False
@@ -30,7 +42,7 @@
             MDBoxLayout:
                 orientation: "vertical"
                 spacing: "8dp"
-                padding: "0dp", "4dp", "0dp", "80dp"
+                padding: "0dp", "4dp", "0dp", "128dp"
                 adaptive_height: True
 
                 # Обычная сборка: 8 комплектующих
@@ -434,8 +446,9 @@
     # Нижняя панель: плавает поверх списка, ничего не закрашивает
     MDBoxLayout:
         id: actions_bar
+        orientation: "vertical"
         size_hint_y: None
-        height: "72dp"
+        height: "112dp"
         pos_hint: {"x": 0, "y": 0}
         padding: "16dp", "8dp"
         spacing: "8dp"
@@ -443,12 +456,14 @@
         opacity: 1 if root.mode == "main" else 0
         disabled: root.mode != "main"
 
-        MDFloatLayout:
-            size_hint_x: 1
+        MDBoxLayout:
+            size_hint_y: None
+            height: "44dp"
+            spacing: "8dp"
 
             MDButton:
                 style: "tonal"
-                pos_hint: {"center_x": 0.5, "center_y": 0.5}
+                size_hint_x: 0.5
                 on_release: root.clear_build()
 
                 MDButtonIcon:
@@ -457,16 +472,40 @@
                 MDButtonText:
                     text: "Очистить"
 
-        MDFloatLayout:
-            size_hint_x: 1
+            MDButton:
+                style: "elevated"
+                size_hint_x: 0.5
+                on_release: root.check_compatibility()
+
+                MDButtonIcon:
+                    icon: "shield-check-outline"
+
+                MDButtonText:
+                    text: "Проверить"
+
+        MDBoxLayout:
+            size_hint_y: None
+            height: "44dp"
+            spacing: "8dp"
 
             MDButton:
-                style: "filled"
-                pos_hint: {"center_x": 0.5, "center_y": 0.5}
+                style: "tonal"
+                size_hint_x: 0.5
                 on_release: root.save_build()
 
                 MDButtonIcon:
-                    icon: "content-save-outline"
+                    icon: "share-variant-outline"
 
                 MDButtonText:
-                    text: "Сохранить"
+                    text: "Поделиться"
+
+            MDButton:
+                style: "filled"
+                size_hint_x: 0.5
+                on_release: root.save_to_account()
+
+                MDButtonIcon:
+                    icon: "cloud-upload-outline"
+
+                MDButtonText:
+                    text: "В аккаунт"

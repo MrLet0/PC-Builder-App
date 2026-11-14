@@ -62,7 +62,7 @@ def _resolve_path() -> Path:
 
 
 def load_auth() -> dict:
-    """Возвращает сохранённую сессию: {token, email, username, full_name}."""
+    """Возвращает сохранённую сессию: {token, email, username}."""
     path = _resolve_path()
     if path.exists():
         try:
@@ -75,8 +75,7 @@ def load_auth() -> dict:
     return {}
 
 
-def save_auth(token: str, email: str = None, username: str = None,
-              full_name: str = None) -> None:
+def save_auth(token: str, email: str = None, username: str = None) -> None:
     """Сохраняет токен и (опционально) профиль пользователя."""
     path = _resolve_path()
     data = {"token": token}
@@ -84,8 +83,6 @@ def save_auth(token: str, email: str = None, username: str = None,
         data["email"] = email
     if username is not None:
         data["username"] = username
-    if full_name is not None:
-        data["full_name"] = full_name
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:

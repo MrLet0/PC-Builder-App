@@ -1,0 +1,114 @@
+
+<BuildCard>:
+    style: "outlined"
+    adaptive_height: True
+    radius: "12dp"
+    padding: "12dp"
+
+    MDBoxLayout:
+        orientation: "vertical"
+        spacing: "8dp"
+        adaptive_height: True
+
+        MDLabel:
+            text: root.build_name
+            bold: True
+            adaptive_height: True
+
+        MDLabel:
+            text: root.description
+            theme_text_color: "Secondary"
+            font_size: "13sp"
+            adaptive_height: True
+
+        MDLabel:
+            text: root.components_text
+            font_size: "13sp"
+            adaptive_height: True
+
+        MDLabel:
+            text: root.date_text
+            theme_text_color: "Secondary"
+            font_size: "12sp"
+            adaptive_height: True
+
+        MDBoxLayout:
+            size_hint_y: None
+            height: "44dp"
+            spacing: "8dp"
+
+            MDButton:
+                style: "filled"
+                size_hint_x: 0.5
+                on_release: root.edit_build()
+
+                MDButtonText:
+                    text: "Изменить"
+
+            MDButton:
+                style: "tonal"
+                size_hint_x: 0.5
+                on_release: root.delete_build()
+
+                MDButtonText:
+                    text: "Удалить"
+
+
+<MyBuildsScreen>:
+    md_bg_color: self.theme_cls.backgroundColor
+
+    MDBoxLayout:
+        orientation: "vertical"
+        spacing: "8dp"
+        padding: "16dp"
+
+        MDBoxLayout:
+            orientation: "horizontal"
+            adaptive_height: True
+            spacing: "8dp"
+
+            MDIconButton:
+                icon: "arrow-left"
+                pos_hint: {"center_y": .5}
+                on_release: root.open_settings()
+
+            MDBoxLayout:
+                orientation: "vertical"
+                adaptive_height: True
+                spacing: "2dp"
+
+                MDLabel:
+                    text: "Мои сборки"
+                    font_style: "Headline"
+                    adaptive_height: True
+
+                MDLabel:
+                    text: "Сохранённые в аккаунте сборки"
+                    theme_text_color: "Secondary"
+                    adaptive_height: True
+
+        MDLabel:
+            text: root.status_text
+            theme_text_color: "Secondary"
+            adaptive_height: True
+
+        MDScrollView:
+            do_scroll_x: False
+
+            MDBoxLayout:
+                id: builds_container
+                orientation: "vertical"
+                spacing: "8dp"
+                padding: "0dp", "4dp"
+                adaptive_height: True
+
+        MDButton:
+            style: "filled"
+            size_hint_y: None
+            height: "48dp" if not root.is_logged_in else 0
+            opacity: 1 if not root.is_logged_in else 0
+            disabled: root.is_logged_in
+            on_release: root.open_login()
+
+            MDButtonText:
+                text: "Войти"

@@ -27,7 +27,7 @@ class APIClient:
         self.token = token
         profile = {
             key: data[key]
-            for key in ("email", "username", "full_name")
+            for key in ("email", "username")
             if data.get(key) is not None
         }
         self.user = profile or None
@@ -41,7 +41,6 @@ class APIClient:
             token=self.token,
             email=profile.get("email"),
             username=profile.get("username"),
-            full_name=profile.get("full_name"),
         )
 
     def _get_headers(self) -> dict[str, str]:
@@ -70,15 +69,13 @@ class APIClient:
             raise
 
     # Auth endpoints
-    def register(self, email: str, username: str, password: str, password_confirm: str, full_name: str = None):
+    def register(self, email: str, username: str, password: str, password_confirm: str):
         data = {
             "email": email,
             "username": username,
             "password": password,
             "password_confirm": password_confirm,
         }
-        if full_name:
-            data["full_name"] = full_name
         response = self._request("POST", "/auth/register", json=data)
         if response and "access_token" in response:
             self.set_token(response["access_token"])
@@ -106,7 +103,6 @@ class APIClient:
             self.user = {
                 "email": me.get("email"),
                 "username": me.get("username"),
-                "full_name": me.get("full_name"),
             }
         self._persist_session()
 

@@ -29,6 +29,7 @@
 ### ✅ Кейс 1: Финальный пользовательский интерфейс (100%)
 - Все экраны реализованы (Overview, Build, Settings, Login, Catalog)
 - CRUD операции
+- Сохранение сборок в аккаунт и раздел «Мои сборки» в настройках
 - Серверный поиск, фильтрация, сортировка
 - Валидация форм
 - Состояния загрузки/ошибок
@@ -47,9 +48,9 @@
 - Swagger документация
 
 ### ✅ Кейс 3: PostgreSQL (100%)
-- **12 таблиц** (требовалось 7+)
+- **11 таблиц** (требовалось 7+)
 - Связи 1:N (users → builds)
-- Связи N:M (builds ↔ components через build_components)
+- Ссылки builds → таблицы каталога (по одному id на тип комплектующего)
 - PK, FK, UNIQUE, NOT NULL, CHECK
 - Правила удаления CASCADE/RESTRICT
 - Нормализация
@@ -64,7 +65,7 @@
 - CRUD операции
 - Условия, сортировка, limit/offset ★
 - commit()/rollback() ★
-- joinedload() ★
+- Пакетная загрузка связанных данных (без N+1) ★
 - Разделение ORM и Pydantic ★
 - Защита от SQL-инъекций ★
 
@@ -75,7 +76,7 @@
 - Конфиг из .env
 - Обработка исключений
 - Логирование
-- **12 автотестов** (требовалось 5+)
+- **15 автотестов** (требовалось 5+)
 - Проверка сохранения в PostgreSQL
 - README с инструкциями
 
@@ -185,12 +186,13 @@ PC-Builder-App/
 
 ## 🗄️ База данных
 
-### Таблицы (12 штук)
+### Таблицы (11 штук)
 
 **Пользователи и сборки:**
 - `users` - пользователи (email, username, password_hash)
-- `builds` - сборки ПК (name, description, owner_id)
-- `build_components` - связь N:M между сборками и комплектующими
+- `builds` - сборки ПК (name, description, owner_id + id комплектующих:
+  cpu_id, gpu_id, motherboard_id, ram_id, storage_id, psu_id, case_id,
+  air_cooler_id, aio_cooler_id)
 
 **Каталог комплектующих (9 таблиц):**
 - `cpu` - процессоры (socket, cores, TDP, memory_type)
@@ -205,7 +207,7 @@ PC-Builder-App/
 
 ### Связи
 - `users` → `builds` (1:N, CASCADE)
-- `builds` ↔ `catalog` (N:M через build_components)
+- `builds` → таблицы каталога (FK на каждое комплектующее, `ON DELETE SET NULL`)
 
 ## 🔐 API Endpoints
 

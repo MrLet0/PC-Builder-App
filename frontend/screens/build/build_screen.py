@@ -165,6 +165,15 @@ class BuildScreen(MDScreen):
     CLEAR_CONFIRM_SECONDS = 3
     _clear_armed = False
 
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.selected_parts = {}
+        # UI-ключ -> тип комплектующего в API. Нужен для кулеров: в интерфейсе
+        # это один ключ "cooler", а в API — air_cooler или aio_cooler.
+        self.selected_types = {}
+        self.current_build_id = None
+        self.current_build_name = ""
+
     def on_category_press(self, category: str):
         if category == "storage":
             self.show_subtypes("storage")
@@ -194,10 +203,7 @@ class BuildScreen(MDScreen):
         elif subtype == "aio-cooler":
             app.open_catalog("cooler", subtype)
 
-    def set_selected_component(self, category: str, item: dict):
-        key = ui_category(category)
-        self.selected_parts[key] = item
-
+    def _update_selected_label(self, key: str, item: dict):
         label = self.ids.get(f"{key}_selected")
         if label is None:
             return
@@ -211,7 +217,67 @@ class BuildScreen(MDScreen):
             else name
         )
 
+    def set_selected_component(self, category: str, item: dict):
+        key = ui_category(category)
+        self.selected_parts[key] = item
+        self.selected_types[key] = category
+        self._update_selected_label(key, item)
         self.back_to_main()
+
+    # ---------- Загрузка сохранённой сборки ----------
+    def load_build(self, build: dict):
+        """Заполняет экран сборки данными из аккаунта."""
+        self.selected_parts.clear()
+        self.selected_types.clear()
+
+        for component in build.get("components") or []:
+            component_type = component.get("component_type")
+            component_id = component.get("component_id")
+            if not component_type or component_id is None:
+                continue
+
+            key = ui_category(component_type)
+            item = {
+                "id": component_id,
+                "name": component.get("name") or "Без названия",
+                "manufacturer": component.get("manufacturer"),
+                "price": component.get("price"),
+                "image_path": component.get("image_path"),
+            }
+            self.selected_parts[key] = item
+            self.selected_types[key] = component_type
+            self._update_selected_label(key, item)
+
+        self.current_build_id = build.get("id")
+        self.current_build_name = build.get("name") or ""
+        if "build_name_field" in self.ids:
+            self.ids.build_name_field.text = self.current_build_name
+
+        self.back_to_main()
+        self._sync_overview()
+        self.notify(f"Сборка «{self.current_build_name or 'Без названия'}» загружена")
+
+    def _sync_overview(self):
+        """Переносит выбранные комплектующие в Overview для проверки."""
+        if self.manager is None:
+            return
+        overview = self.manager.get_screen("overview")
+        if overview is None:
+            return
+
+        # Сбрасываем статусы прошлой сборки, чтобы не показывать устаревшую
+        # совместимость для только что загруженной сборки.
+        if hasattr(overview, "reset_build"):
+            overview.reset_build()
+        else:
+            overview.selected_components.clear()
+
+        for key, item in self.selected_parts.items():
+            component_type = self.selected_types.get(key, key)
+            overview.selected_components[component_type] = item
+
+        if hasattr(overview, "refresh_rows"):
+            overview.refresh_rows()
 
     # ---------- Нижняя панель: «Очистить» и «Сохранить» ----------
     def notify(self, text: str):
@@ -252,6 +318,12 @@ class BuildScreen(MDScreen):
 
         self._clear_armed = False
         self.selected_parts.clear()
+        self.selected_types.clear()
+        self.current_build_id = None
+        self.current_build_name = ""
+
+        if "build_name_field" in self.ids:
+            self.ids.build_name_field.text = ""
 
         for category in CATEGORIES:
             label = self.ids.get(f"{category}_selected")
@@ -280,3 +352,88 @@ class BuildScreen(MDScreen):
             self.notify("Сборка скопирована в буфер обмена")
         else:
             self.notify("Не удалось поделиться сборкой")
+
+    # ---------- Сохранение в аккаунт ----------
+    def _components_payload(self) -> list[dict]:
+        components = []
+        for key, item in self.selected_parts.items():
+            component_id = item.get("id")
+            if component_id is None:
+                continue
+            components.append({
+                "component_type": self.selected_types.get(key, key),
+                "component_id": int(component_id),
+            })
+        return components
+
+    def save_to_account(self):
+        """Создаёт новую сборку или обновляет уже загруженную из аккаунта."""
+        if not self.selected_parts:
+            self.notify("Сборка пуста: сначала выберите комплектующие")
+            return
+
+        from main import get_api_client
+
+        client = get_api_client()
+        if client is None or not client.token:
+            self.notify("Войдите в аккаунт, чтобы сохранить сборку")
+            self.manager.current = "login"
+            return
+
+        name = ""
+        if "build_name_field" in self.ids:
+            name = self.ids.build_name_field.text.strip()
+        if not name:
+            name = self.current_build_name or (
+                f"Сборка от {datetime.now().strftime('%d.%m.%Y %H:%M')}"
+            )
+
+        components = self._components_payload()
+        if not components:
+            self.notify("В сборке нет корректных комплектующих")
+            return
+
+        try:
+            if self.current_build_id:
+                result = client.update_build(
+                    self.current_build_id,
+                    name=name,
+                    components=components,
+                )
+            else:
+                result = client.create_build(
+                    name=name,
+                    description=None,
+                    components=components,
+                )
+        except Exception as e:
+            self.notify(f"Не удалось сохранить сборку: {e}")
+            return
+
+        if not result:
+            self.notify("Сервер не вернул сохранённую сборку")
+            return
+
+        self.current_build_id = result.get("id")
+        self.current_build_name = result.get("name") or name
+        if "build_name_field" in self.ids:
+            self.ids.build_name_field.text = self.current_build_name
+
+        self.notify("Сборка сохранена в аккаунт")
+
+    def check_compatibility(self):
+        """Проверяет совместимость и при успехе переключает на Overview."""
+        if not self.selected_parts:
+            self.notify("Сборка пуста: сначала выберите комплектующие")
+            return
+
+        overview = MDApp.get_running_app().root.ids.screen_manager.get_screen("overview")
+        if overview is None:
+            self.notify("Экран Overview не найден")
+            return
+
+        ok, message = overview.check_compatibility()
+        self.notify(message)
+
+        if ok:
+            MDApp.get_running_app().show_screen("overview")

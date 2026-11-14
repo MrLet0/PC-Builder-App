@@ -1,6 +1,9 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from app.repositories.build_repository import BuildRepository
+
+from app.models.build import Build
+from app.repositories.build_repository import BuildRepository, COMPONENT_COLUMNS
+from app.repositories.catalog_repository import CatalogRepository
 from app.schemas.build import BuildCreate, BuildUpdate
 
 
@@ -8,35 +11,104 @@ class BuildService:
     def __init__(self, db: Session):
         self.db = db
         self.build_repo = BuildRepository(db)
+        self.catalog_repo = CatalogRepository(db)
 
     def get_build(self, build_id: int, user_id: int):
-        build = self.build_repo.get_by_id(build_id, user_id)
-        if not build:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Build not found")
-        return build
+        build = self._get_owned_build(build_id, user_id)
+        return self._serialize_many([build])[0]
 
     def get_user_builds(self, user_id: int, limit: int = 50, offset: int = 0):
-        return self.build_repo.get_all_by_user(user_id, limit, offset)
+        builds, _total = self.build_repo.get_all_by_user(user_id, limit, offset)
+        return self._serialize_many(builds)
 
     def create_build(self, user_id: int, build_data: BuildCreate):
         try:
-            return self.build_repo.create(user_id, build_data)
+            build = self.build_repo.create(user_id, build_data)
         except Exception:
             self.db.rollback()
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Failed to create build")
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Failed to create build",
+            )
+        return self._serialize_many([build])[0]
 
     def update_build(self, build_id: int, user_id: int, build_data: BuildUpdate):
-        build = self.get_build(build_id, user_id)
+        build = self._get_owned_build(build_id, user_id)
         try:
-            return self.build_repo.update(build, build_data)
+            build = self.build_repo.update(build, build_data)
         except Exception:
             self.db.rollback()
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Failed to update build")
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Failed to update build",
+            )
+        return self._serialize_many([build])[0]
 
     def delete_build(self, build_id: int, user_id: int):
-        build = self.get_build(build_id, user_id)
+        build = self._get_owned_build(build_id, user_id)
         try:
             self.build_repo.delete(build)
         except Exception:
             self.db.rollback()
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Failed to delete build")
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Failed to delete build",
+            )
+
+    def _get_owned_build(self, build_id: int, user_id: int) -> Build:
+        """Возвращает сборку только её создателю.
+
+        Изменять и удалять сборку может только владелец, поэтому проверка
+        выполняется для всех операций с конкретной сборкой.
+        """
+        build = self.build_repo.get_by_id(build_id)
+        if build is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Build not found",
+            )
+        if build.owner_id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only the build owner can access this build",
+            )
+        return build
+
+    def _serialize_many(self, builds: list[Build]) -> list[dict]:
+        """Собирает ответ API, подтягивая названия комплектующих из каталога."""
+        ids_by_category: dict[str, set[int]] = {}
+        for build in builds:
+            for component_type, column in COMPONENT_COLUMNS.items():
+                component_id = getattr(build, column)
+                if component_id is not None:
+                    ids_by_category.setdefault(component_type, set()).add(component_id)
+
+        catalog_items = self.catalog_repo.get_components_bulk(ids_by_category)
+
+        result = []
+        for build in builds:
+            components = []
+            for component_type, column in COMPONENT_COLUMNS.items():
+                component_id = getattr(build, column)
+                if component_id is None:
+                    continue
+                item = catalog_items.get(component_type, {}).get(component_id)
+                components.append({
+                    "component_type": component_type,
+                    "component_id": component_id,
+                    "name": getattr(item, "name", None),
+                    "manufacturer": getattr(item, "manufacturer", None),
+                    "price": getattr(item, "price", None),
+                    "image_path": getattr(item, "image_path", None),
+                })
+
+            result.append({
+                "id": build.id,
+                "name": build.name,
+                "description": build.description,
+                "owner_id": build.owner_id,
+                "created_at": build.created_at,
+                "updated_at": build.updated_at,
+                "components": components,
+            })
+        return result

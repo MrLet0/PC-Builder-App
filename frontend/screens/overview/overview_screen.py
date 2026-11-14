@@ -131,9 +131,13 @@ class OverviewScreen(MDScreen):
             row.status_icon = STATUS_ICONS.get(status, STATUS_ICONS["unknown"])
 
     def check_compatibility(self):
+        """Запускает проверку совместимости.
+
+        Возвращает пару (успех, сообщение): сообщение показывается в toast на Build,
+        а статусные строки и подробности обновляются здесь, на Overview.
+        """
         if not self.api_client:
-            self.compatibility_summary = "Внимание: нет подключения к API"
-            return
+            return False, "Нет подключения к API"
 
         components = {}
         for key, value in self.selected_components.items():
@@ -141,39 +145,44 @@ class OverviewScreen(MDScreen):
                 components[key] = value["id"]
 
         if not components:
-            self.compatibility_summary = "Внимание: добавьте комплектующие для проверки"
-            return
+            return False, "Добавьте комплектующие для проверки"
 
         try:
             result = self.api_client.check_compatibility(components)
-            if result:
-                # Один компонент участвует в нескольких проверках (CPU-плата, RAM-плата,
-                # GPU-БП и т.д.), поэтому строка показывает наихудший из полученных статусов.
-                priority = {"compatible": 0, "warning": 1, "incompatible": 2}
-                self.compatibility_status.clear()
-                for item in result.get("results", []):
-                    comp_type = item.get("component_type")
-                    status = item.get("status")
-                    if not comp_type or not status:
-                        continue
-                    current = self.compatibility_status.get(comp_type)
-                    if current is None or priority.get(status, 0) > priority.get(current, 0):
-                        self.compatibility_status[comp_type] = status
-
-                self.compatibility_summary = result.get("summary", "Проверка завершена")
-
-                # Одна и та же проблема записана на оба комплектующих — в деталях
-                # показываем сообщение один раз.
-                seen = set()
-                lines = []
-                for item in result.get("results", []):
-                    message = item.get("message", "")
-                    if message and message not in seen:
-                        seen.add(message)
-                        lines.append(message)
-                self.ids.details_label.text = "\n".join(lines)
         except Exception as e:
-            self.compatibility_summary = f"Ошибка проверки: {str(e)}"
+            return False, f"Ошибка проверки: {e}"
+
+        if not result:
+            return False, "Сервер не вернул результат"
+
+        # Один компонент участвует в нескольких проверках (CPU-плата, RAM-плата,
+        # GPU-БП и т.д.), поэтому строка показывает наихудший из полученных статусов.
+        priority = {"compatible": 0, "warning": 1, "incompatible": 2}
+        self.compatibility_status.clear()
+        for item in result.get("results", []):
+            comp_type = item.get("component_type")
+            status = item.get("status")
+            if not comp_type or not status:
+                continue
+            current = self.compatibility_status.get(comp_type)
+            if current is None or priority.get(status, 0) > priority.get(current, 0):
+                self.compatibility_status[comp_type] = status
+
+        summary = result.get("summary", "Проверка завершена")
+        self.compatibility_summary = summary
+
+        # Одна и та же проблема записана на оба комплектующих — в деталях
+        # показываем сообщение один раз.
+        seen = set()
+        lines = []
+        for item in result.get("results", []):
+            message = item.get("message", "")
+            if message and message not in seen:
+                seen.add(message)
+                lines.append(message)
+        self.ids.details_label.text = "\n".join(lines)
+
+        return True, summary
 
     def reset_build(self):
         """Очистка сборки: выбранные комплектующие, статусы совместимости и отчёт."""

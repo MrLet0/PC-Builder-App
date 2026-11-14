@@ -21,7 +21,6 @@ class UserRepository:
             email=user_data.email,
             username=user_data.username,
             password_hash=password_hash,
-            full_name=user_data.full_name,
         )
         self.db.add(user)
         self.db.commit()

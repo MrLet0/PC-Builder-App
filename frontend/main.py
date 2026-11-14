@@ -12,6 +12,7 @@ from screens.settings.settings_screen import SettingsScreen
 from screens.catalog.catalog_screen import CatalogScreen
 from screens.filters.filters_screen import FiltersScreen
 from screens.login.login_screen import LoginScreen
+from screens.my_builds.my_builds_screen import MyBuildsScreen
 
 from api_client import APIClient
 from settings_store import load_settings
@@ -53,6 +54,9 @@ MDBoxLayout:
 
         LoginScreen:
             name: "login"
+
+        MyBuildsScreen:
+            name: "my_builds"
 
     MDNavigationBar:
         on_switch_tabs: app.switch_screen(*args)
@@ -138,6 +142,10 @@ class PCBuilderApp(MDApp):
             str(BASE_DIR / "screens/login/login_screen.kv")
         )
 
+        Builder.load_file(
+            str(BASE_DIR / "screens/my_builds/my_builds_screen.kv")
+        )
+
         # Создаём основной интерфейс
         root = Builder.load_string(KV)
 
@@ -194,6 +202,32 @@ class PCBuilderApp(MDApp):
             overview.selected_components[category] = item
 
         self.root.ids.screen_manager.current = "build"
+
+    # Загрузка сохранённой сборки из аккаунта
+    def load_build(self, build: dict):
+        """Открывает сохранённую сборку на экране Build."""
+        build_screen = self.root.ids.screen_manager.get_screen("build")
+        build_screen.load_build(build)
+        self.show_screen("build")
+
+    # Показать экран с обновлением иконок навигации
+    def show_screen(self, screen_name: str):
+        """Переключает экран и синхронизирует иконки навбара."""
+        self.root.ids.screen_manager.current = screen_name
+        nav_icons = {
+            "overview": self.root.ids.overview_icon,
+            "build": self.root.ids.build_icon,
+            "settings": self.root.ids.settings_icon,
+        }
+        # Экран «Мои сборки» открывается из настроек, поэтому подсвечиваем
+        # в навигации именно Settings.
+        active_name = "settings" if screen_name == "my_builds" else screen_name
+        for name, icon_widget in nav_icons.items():
+            icon_widget.icon = (
+                self.NAV_ICONS[name]["active"]
+                if name == active_name
+                else self.NAV_ICONS[name]["outline"]
+            )
 
     # Возврат к сборке
     def back_to_build(self):

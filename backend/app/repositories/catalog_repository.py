@@ -253,3 +253,18 @@ class CatalogRepository:
             if component:
                 result[category] = component
         return result
+
+    def get_components_bulk(self, ids_by_category: dict[str, set[int]]) -> dict[str, dict[int, object]]:
+        """Загружает комплектующие пачкой: {тип: {id: объект}}.
+
+        Нужно для списка сборок, чтобы не делать отдельный запрос на каждую
+        комплектующую каждой сборки.
+        """
+        result: dict[str, dict[int, object]] = {}
+        for category, ids in ids_by_category.items():
+            model = CATALOG_MODELS.get(category)
+            if model is None or not ids:
+                continue
+            rows = self.db.query(model).filter(model.id.in_(ids)).all()
+            result[category] = {row.id: row for row in rows}
+        return result

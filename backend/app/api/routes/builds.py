@@ -16,8 +16,7 @@ def get_user_builds(
     db: Session = Depends(get_db),
 ):
     build_service = BuildService(db)
-    builds, total = build_service.get_user_builds(current_user.id, limit, offset)
-    return builds
+    return build_service.get_user_builds(current_user.id, limit, offset)
 
 
 @router.post("", response_model=BuildResponse, status_code=status.HTTP_201_CREATED)

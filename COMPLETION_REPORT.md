@@ -73,32 +73,31 @@ GET    /api/v1/health/db
 ### ✅ Кейс 3: PostgreSQL — **100%**
 
 **Выполнено:**
-- ✅ **12 таблиц** (требовалось 7+):
-  - `users`, `builds`, `build_components`
+- ✅ **11 таблиц** (требовалось 7+):
+  - `users`, `builds`
   - `cpu`, `gpu`, `motherboard`, `ram`, `storage`, `psu`, `pc_case`, `air_cooler`, `aio_cooler`
 - ✅ Связи 1:N:
   - `users.id` → `builds.owner_id` (CASCADE)
-- ✅ Связи N:M:
-  - `builds` ↔ `catalog` через промежуточную таблицу `build_components`
+- ✅ Связи сборки с каталогом:
+  - `builds` хранит ссылки на комплектующие отдельными колонками (`cpu_id`, `gpu_id`, `motherboard_id`, `ram_id`, `storage_id`, `psu_id`, `case_id`, `air_cooler_id`, `aio_cooler_id`)
 - ✅ Первичные ключи: `id SERIAL PRIMARY KEY` во всех таблицах
 - ✅ Типы столбцов: `VARCHAR`, `INTEGER`, `NUMERIC`, `BOOLEAN`, `TEXT`, `TIMESTAMP`, `ARRAY`, `JSON`
 - ✅ NOT NULL: во всех критичных полях (name, email, socket, type и т.д.)
 - ✅ UNIQUE: `users.email`, `users.username`
-- ✅ CHECK: `build_components.component_type IN (...)`, `storage.category IN (...)`
+- ✅ CHECK: `storage.category IN (...)`
 - ✅ Внешние ключи:
   - `builds.owner_id` → `users.id ON DELETE CASCADE`
-  - `build_components.build_id` → `builds.id ON DELETE CASCADE`
+  - `builds.*_id` → таблицы каталога `ON DELETE SET NULL` (сборка переживает удаление позиции каталога)
 - ✅ Правила удаления:
-  - CASCADE: удаление user удаляет его builds и components
+  - CASCADE: удаление user удаляет его builds
+  - SET NULL: удаление комплектующего из каталога обнуляет ссылку в сборке
 - ✅ Нормализация:
   - Нет дублирования данных
   - Каталог разделен на специализированные таблицы
-  - Связь через промежуточную таблицу
+  - Сборка ссылается на каталог по внешним ключам
 - ✅ Индексы:
   - `users`: email, username
-  - `builds`: owner_id
-  - `build_components`: build_id
-  - Каталог: socket, ram_type, pcie_version, form_factor, type, interface
+  - `builds`: owner_id и все ссылки на комплектующие
 - ✅ Начальные данные: SQL файлы в `data/`
 - ✅ Миграции: структура создана, таблицы развёрнуты
 
@@ -145,9 +144,14 @@ GET    /api/v1/health/db
       self.db.rollback()
       raise
   ```
-- ✅ ★ joinedload() для связанных данных:
+- ✅ ★ Связи ORM и пакетная загрузка связанных данных:
   ```python
-  query.options(joinedload(Build.components))
+  # models/build.py — связь с владельцем
+  owner: Mapped["User"] = relationship("User", back_populates="builds")
+  ```
+  ```python
+  # services/build_service.py — один IN-запрос на категорию вместо N+1
+  catalog_items = self.catalog_repo.get_components_bulk(ids_by_category)
   ```
 - ✅ ★ Разделение ORM-моделей и Pydantic-схем:
   - `models/` — SQLAlchemy модели
@@ -193,7 +197,7 @@ HTTP Request → routes → services → repositories → models → PostgreSQL
   - HTTPException в services с правильными кодами
   - try/except с rollback в repositories
 - ✅ Логирование: структура подготовлена
-- ✅ **12 автотестов** (требовалось 5+):
+- ✅ **15 автотестов** (требовалось 5+):
   - `test_health_check`
   - `test_register_success`
   - `test_register_duplicate_email`
@@ -204,8 +208,11 @@ HTTP Request → routes → services → repositories → models → PostgreSQL
   - `test_get_builds`
   - `test_update_build`
   - `test_delete_build`
+  - `test_create_build_with_components`
+  - `test_update_build_replaces_components`
+  - `test_build_components_are_unique`
+  - `test_only_owner_can_update_or_delete_build`
   - `test_unauthorized_access`
-  - (+ дополнительные в зависимости от запуска)
 - ✅ Проверка сохранения в PostgreSQL: все тесты используют реальную БД (SQLite для тестов)
 - ✅ README с полными инструкциями: `backend/README.md` и `README.md`
 
@@ -328,12 +335,11 @@ PC-Builder-App/
 │   │   │   └── config.py            # Settings из .env
 │   │   ├── db/
 │   │   │   └── session.py           # База данных
-│   │   ├── models/                  # ORM модели (12 таблиц)
-│   │   │   ├── __init__.py
-│   │   │   ├── user.py
-│   │   │   ├── build.py
-│   │   │   ├── build_component.py
-│   │   │   └── catalog.py           # 9 моделей каталога
+ │   │   ├── models/                  # ORM модели (11 таблиц)
+ │   │   │   ├── __init__.py
+ │   │   │   ├── user.py
+ │   │   │   ├── build.py             # Одна таблица: ссылки на комплектующие
+ │   │   │   └── catalog.py           # 9 моделей каталога
 │   │   ├── repositories/            # Слой работы с БД
 │   │   │   ├── user_repository.py
 │   │   │   ├── build_repository.py
@@ -384,35 +390,29 @@ PC-Builder-App/
 
 ---
 
-## 🗄️ БАЗА ДАННЫХ: 12 ТАБЛИЦ
+## 🗄️ БАЗА ДАННЫХ: 11 ТАБЛИЦ
 
-### Пользователи и сборки (3 таблицы)
+### Пользователи и сборки (2 таблицы)
 1. **users** — пользователи
-   - Поля: id, email, username, password_hash, full_name, avatar_url, created_at, updated_at
+   - Поля: id, email, username, password_hash, created_at, updated_at
    - Индексы: email, username
    - Constraints: UNIQUE(email), UNIQUE(username)
 
-2. **builds** — сборки ПК
-   - Поля: id, name, description, owner_id, created_at, updated_at
-   - FK: owner_id → users.id (CASCADE)
-   - Индексы: owner_id
-
-3. **build_components** — связь N:M
-   - Поля: id, build_id, component_type, component_id
-   - FK: build_id → builds.id (CASCADE)
-   - Constraints: CHECK(component_type IN (...))
-   - Индексы: build_id
+2. **builds** — сборки ПК (одна таблица, комплектующие — ссылками)
+   - Поля: id, name, description, owner_id, cpu_id, gpu_id, motherboard_id, ram_id, storage_id, psu_id, case_id, air_cooler_id, aio_cooler_id, created_at, updated_at
+   - FK: owner_id → users.id (CASCADE), *_id → таблицы каталога (SET NULL)
+   - Индексы: owner_id и все ссылки на комплектующие
 
 ### Каталог комплектующих (9 таблиц)
-4. **cpu** — процессоры (socket, cores, threads, TDP, memory_type)
-5. **gpu** — видеокарты (VRAM, PCIe, TDP, length, power_connector)
-6. **motherboard** — материнские платы (socket, chipset, RAM type, form_factor)
-7. **ram** — оперативная память (type, modules, capacity, speed, timings)
-8. **storage** — накопители (type, interface, capacity, speed, form_factor)
-9. **psu** — блоки питания (wattage, efficiency, modular, connectors)
-10. **pc_case** — корпуса (form_factors, max_gpu_length, max_cooler_height)
-11. **air_cooler** — воздушные кулеры (supported_sockets, height, max_tdp)
-12. **aio_cooler** — жидкостные СВО (supported_sockets, radiator_size, max_tdp)
+3. **cpu** — процессоры (socket, cores, threads, TDP, memory_type)
+4. **gpu** — видеокарты (VRAM, PCIe, TDP, length, power_connector)
+5. **motherboard** — материнские платы (socket, chipset, RAM type, form_factor)
+6. **ram** — оперативная память (type, modules, capacity, speed, timings)
+7. **storage** — накопители (type, interface, capacity, speed, form_factor)
+8. **psu** — блоки питания (wattage, efficiency, modular, connectors)
+9. **pc_case** — корпуса (form_factors, max_gpu_length, max_cooler_height)
+10. **air_cooler** — воздушные кулеры (supported_sockets, height, max_tdp)
+11. **aio_cooler** — жидкостные СВО (supported_sockets, radiator_size, max_tdp)
 
 ---
 
@@ -489,8 +489,8 @@ cd backend
 |------|-----------|-----------|--------|
 | 1. UI | Все экраны, CRUD, навигация, стили | ✅ 100% | **5/5** |
 | 2. API | Версионирование, схемы, коды, Swagger | ✅ 100% | **5/5** |
-| 3. PostgreSQL | 12 таблиц, связи, constraints, индексы | ✅ 100% | **5/5** |
-| 4. ORM | Модели, repositories, CRUD, joinedload | ✅ 100% | **5/5** |
+| 3. PostgreSQL | 11 таблиц, связи, constraints, индексы | ✅ 100% | **5/5** |
+| 4. ORM | Модели, repositories, CRUD, пакетная загрузка | ✅ 100% | **5/5** |
 | 5. Архитектура | Слои, тесты, обработка ошибок | ✅ 100% | **5/5** |
 | 6. Безопасность | JWT, Argon2id, валидация, защита | ✅ 100% | **+бонус** |
 
@@ -520,9 +520,9 @@ cd backend
 ### Все 6 кейсов выполнены на 100%
 ✅ Финальный UI с визуализацией  
 ✅ REST API с Swagger  
-✅ PostgreSQL 12 таблиц с миграциями  
+✅ PostgreSQL 11 таблиц с миграциями  
 ✅ ORM SQLAlchemy с полным CRUD  
-✅ Чистая архитектура + 12 тестов  
+✅ Чистая архитектура + 15 тестов  
 ✅ Полная безопасность JWT + Argon2id  
 
 ### Проект готов к сдаче до 17 ноября! 🚀
