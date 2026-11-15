@@ -99,10 +99,29 @@ backend/
 - `builds` → таблицы каталога (FK на каждое выбранное комплектующее,
   `ON DELETE SET NULL`)
 
-### Миграция
-Переход со старой схемы `builds` + `build_components` на одну таблицу:
+### Миграции (Alembic)
+
+Схема разворачивается только посредством миграций Alembic — без ручного
+создания таблиц. Конфигурация подключения берётся из `.env`
+(см. `.env.example`), поэтому пароль от БД не хранится в `alembic.ini`.
+
 ```bash
-psql -h 127.0.0.1 -U postgres -d catalog -f ../data/db/migrate_builds_single_table.sql
+# применить все миграции к пустой базе
+python -m alembic upgrade head
+# откатить последнюю миграцию
+python -m alembic downgrade -1
+# показать историю
+python -m alembic history
+```
+
+Миграции:
+- `initial schema` — все таблицы (users, builds, build_components, каталог)
+- `add build_components timestamps` — добавление колонки `created_at`
+
+После развёртывания схемы загрузить начальные данные каталога:
+
+```bash
+psql -h 127.0.0.1 -U postgres -d catalog -f ../data/db/catalog_seed.sql
 ```
 
 ### Фотографии комплектующих

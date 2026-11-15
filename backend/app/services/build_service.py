@@ -2,7 +2,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.models.build import Build
-from app.repositories.build_repository import BuildRepository, COMPONENT_COLUMNS
+from app.repositories.build_repository import BuildRepository
 from app.repositories.catalog_repository import CatalogRepository
 from app.schemas.build import BuildCreate, BuildUpdate
 
@@ -75,27 +75,31 @@ class BuildService:
         return build
 
     def _serialize_many(self, builds: list[Build]) -> list[dict]:
-        """Собирает ответ API, подтягивая названия комплектующих из каталога."""
+        """Собирает ответ API, подтягивая названия комплектующих из каталога.
+
+        Комплектующие берутся из связи build.components (промежуточная таблица
+        build_components). Названия позиций каталога подгружаются пачкой одним
+        IN-запросом на все сборки, чтобы не делать запрос на каждую позицию.
+        """
         ids_by_category: dict[str, set[int]] = {}
         for build in builds:
-            for component_type, column in COMPONENT_COLUMNS.items():
-                component_id = getattr(build, column)
-                if component_id is not None:
-                    ids_by_category.setdefault(component_type, set()).add(component_id)
+            for component in build.components:
+                ids_by_category.setdefault(
+                    component.component_type, set()
+                ).add(component.component_id)
 
         catalog_items = self.catalog_repo.get_components_bulk(ids_by_category)
 
         result = []
         for build in builds:
             components = []
-            for component_type, column in COMPONENT_COLUMNS.items():
-                component_id = getattr(build, column)
-                if component_id is None:
-                    continue
-                item = catalog_items.get(component_type, {}).get(component_id)
+            for component in build.components:
+                item = catalog_items.get(component.component_type, {}).get(
+                    component.component_id
+                )
                 components.append({
-                    "component_type": component_type,
-                    "component_id": component_id,
+                    "component_type": component.component_type,
+                    "component_id": component.component_id,
                     "name": getattr(item, "name", None),
                     "manufacturer": getattr(item, "manufacturer", None),
                     "price": getattr(item, "price", None),

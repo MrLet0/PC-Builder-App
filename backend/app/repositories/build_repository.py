@@ -1,34 +1,34 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from app.models.build import Build
+from app.models.build import Build, BuildComponent
 from app.schemas.build import BuildCreate, BuildUpdate
-
-
-# Соответствие типа комплектующего и колонки в таблице builds.
-COMPONENT_COLUMNS = {
-    "cpu": "cpu_id",
-    "gpu": "gpu_id",
-    "motherboard": "motherboard_id",
-    "ram": "ram_id",
-    "storage": "storage_id",
-    "psu": "psu_id",
-    "case": "case_id",
-    "air_cooler": "air_cooler_id",
-    "aio_cooler": "aio_cooler_id",
-}
 
 
 class BuildRepository:
     def __init__(self, db: Session):
         self.db = db
 
+    def _query(self):
+        """Базовый запрос сборки с гарантированной загрузкой связей.
+
+        selectinload подтягивает комплектующие отдельным IN-запросом на весь
+        список, а не по запросу на каждую сборку (решает проблему N+1).
+        """
+        return self.db.query(Build).options(selectinload(Build.components))
+
     def get_by_id(self, build_id: int) -> Build | None:
-        return self.db.query(Build).filter(Build.id == build_id).first()
+        return self._query().filter(Build.id == build_id).first()
 
     def get_all_by_user(self, user_id: int, limit: int = 50, offset: int = 0) -> tuple[list[Build], int]:
         query = self.db.query(Build).filter(Build.owner_id == user_id)
         total = query.count()
-        builds = query.order_by(Build.updated_at.desc()).limit(limit).offset(offset).all()
+        builds = (
+            query.options(selectinload(Build.components))
+            .order_by(Build.updated_at.desc())
+            .limit(limit)
+            .offset(offset)
+            .all()
+        )
         return builds, total
 
     def create(self, user_id: int, build_data: BuildCreate) -> Build:
@@ -60,9 +60,12 @@ class BuildRepository:
 
     @staticmethod
     def _set_components(build: Build, components) -> None:
-        """Полностью заменяет набор комплектующих в одной строке сборки."""
-        for column in COMPONENT_COLUMNS.values():
-            setattr(build, column, None)
-
+        """Полностью заменяет набор комплектующих через промежуточную таблицу."""
+        build.components.clear()
         for component in components:
-            setattr(build, COMPONENT_COLUMNS[component.component_type], component.component_id)
+            build.components.append(
+                BuildComponent(
+                    component_type=component.component_type,
+                    component_id=component.component_id,
+                )
+            )

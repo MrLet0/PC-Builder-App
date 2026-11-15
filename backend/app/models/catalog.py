@@ -64,7 +64,7 @@ class Motherboard(Base):
     ram_slots: Mapped[int] = mapped_column(Integer, nullable=False)
     max_ram_gb: Mapped[int] = mapped_column(Integer, nullable=False)
     max_memory_speed_mhz: Mapped[int | None] = mapped_column(Integer)
-    sata_ports: Mapped[int] = mapped_column(Integer, default=0)
+    sata_ports: Mapped[int | None] = mapped_column(Integer, default=0)
     wifi: Mapped[bool] = mapped_column(Boolean, default=False)
     bluetooth: Mapped[bool] = mapped_column(Boolean, default=False)
     price: Mapped[float | None] = mapped_column(Numeric(12, 2))

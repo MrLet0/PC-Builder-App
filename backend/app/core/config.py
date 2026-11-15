@@ -30,5 +30,23 @@ class Settings(BaseSettings):
             database=self.DB_NAME,
         )
 
+    @property
+    def database_connect_args(self) -> dict:
+        """Параметры подключения для psycopg3.
+
+        Передаём их через create_engine(connect_args=...) вместо встраивания
+        в URL. В psycopg3 3.3.x SQLAlchemy добавляет к соединению параметр
+        `context=`, из-за которого аутентификация по паролю из URL-строки не
+        проходит. При передаче тех же значений через connect_args подключение
+        работает корректно.
+        """
+        return {
+            "host": self.DB_HOST,
+            "port": self.DB_PORT,
+            "dbname": self.DB_NAME,
+            "user": self.DB_USER,
+            "password": self.DB_PASSWORD,
+        }
+
 
 settings = Settings()

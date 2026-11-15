@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, List
 
-from sqlalchemy import String, DateTime, Integer, ForeignKey, func, Text
+from sqlalchemy import String, DateTime, Integer, ForeignKey, func, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
@@ -13,9 +13,8 @@ if TYPE_CHECKING:
 class Build(Base):
     """Сборка ПК.
 
-    Одна строка таблицы = одна сборка. Комплектующие хранятся не в отдельной
-    промежуточной таблице, а в колонках-ссылках на соответствующие таблицы
-    каталога: по одному id на каждый тип комплектующего.
+    Комплектующие связаны через промежуточную таблицу build_components
+    (связь многие-ко-многим: сборка <-> позиции каталога).
     """
 
     __tablename__ = "builds"
@@ -28,34 +27,6 @@ class Build(Base):
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
-    )
-
-    cpu_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("cpu.id", ondelete="SET NULL"), index=True
-    )
-    gpu_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("gpu.id", ondelete="SET NULL"), index=True
-    )
-    motherboard_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("motherboard.id", ondelete="SET NULL"), index=True
-    )
-    ram_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("ram.id", ondelete="SET NULL"), index=True
-    )
-    storage_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("storage.id", ondelete="SET NULL"), index=True
-    )
-    psu_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("psu.id", ondelete="SET NULL"), index=True
-    )
-    case_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("pc_case.id", ondelete="SET NULL"), index=True
-    )
-    air_cooler_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("air_cooler.id", ondelete="SET NULL"), index=True
-    )
-    aio_cooler_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("aio_cooler.id", ondelete="SET NULL"), index=True
     )
 
     created_at: Mapped[datetime] = mapped_column(
@@ -72,3 +43,42 @@ class Build(Base):
 
     # Relationships
     owner: Mapped["User"] = relationship("User", back_populates="builds")
+    components: Mapped[List["BuildComponent"]] = relationship(
+        "BuildComponent",
+        back_populates="build",
+        cascade="all, delete-orphan",
+    )
+
+
+class BuildComponent(Base):
+    """Промежуточная таблица связи N:M сборки и комплектующего.
+
+    Одна строка = одно комплектующее в сборке. component_type задаёт таблицу
+    каталога, component_id — id позиции в ней. Уникальность пары
+    (build_id, component_type) гарантирует, что в сборке не может быть двух
+    комплектующих одного типа.
+    """
+
+    __tablename__ = "build_components"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    build_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("builds.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    component_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    component_id: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    build: Mapped["Build"] = relationship("Build", back_populates="components")
+
+    __table_args__ = (
+        UniqueConstraint("build_id", "component_type", name="uq_build_component_type"),
+    )
