@@ -1,7 +1,10 @@
+import time
 from pathlib import Path
 
 from kivy.lang import Builder
+from kivy.metrics import dp
 from kivymd.app import MDApp
+from kivymd.uix.snackbar import MDSnackbar, MDSnackbarText
 
 from md_patches import disable_gpu_ripple
 disable_gpu_ripple()
@@ -111,6 +114,12 @@ class PCBuilderApp(MDApp):
         }
     }
 
+    # Стек навигации (для кнопки «Назад»)
+    nav_stack = []
+
+    # Время первого нажатия кнопки «Назад» на главном экране
+    exit_attempt_time = 0.0
+
     def build(self):
 
         saved = load_settings()
@@ -156,6 +165,9 @@ class PCBuilderApp(MDApp):
 
         screen_name = item_text.lower()
 
+        # Сбрасываем стек навигации (переключение основных табов)
+        self._reset_stack()
+
         # Переключаем экран
         self.root.ids.screen_manager.current = screen_name
 
@@ -178,6 +190,8 @@ class PCBuilderApp(MDApp):
     # Открытие каталога
     def open_catalog(self, category: str, subtype: str = ""):
 
+        self._push_current()
+
         catalog = self.root.ids.screen_manager.get_screen("catalog")
 
         catalog.open_category(category, subtype)
@@ -186,6 +200,8 @@ class PCBuilderApp(MDApp):
 
     # Выбор комплектующего
     def select_component(self, category: str, item: dict):
+
+        self._push_current()
 
         build = self.root.ids.screen_manager.get_screen("build")
 
@@ -213,6 +229,7 @@ class PCBuilderApp(MDApp):
     # Показать экран с обновлением иконок навигации
     def show_screen(self, screen_name: str):
         """Переключает экран и синхронизирует иконки навбара."""
+        self._push_current()
         self.root.ids.screen_manager.current = screen_name
         nav_icons = {
             "overview": self.root.ids.overview_icon,
@@ -231,8 +248,77 @@ class PCBuilderApp(MDApp):
 
     # Возврат к сборке
     def back_to_build(self):
-
+        self._push_current()
         self.root.ids.screen_manager.current = "build"
+
+    # ─── Метод навигации «назад» для UI-кнопок ───
+
+    def back(self):
+        """Возвращается на предыдущий экран из стека или на overview."""
+        if self.nav_stack:
+            prev = self.nav_stack.pop()
+            self.root.ids.screen_manager.current = prev
+        else:
+            self.root.ids.screen_manager.current = "overview"
+
+    # ─── Обработка кнопки «Назад» ───
+
+    def on_request_close(self):
+        """
+        Обработка кнопки «Назад» на Android:
+        - Если мы не на основном экране и есть история — возвращаемся назад
+        - Если мы на основном экране:
+          - Первый раз — подсказка «Нажмите ещё раз для выхода»
+          - Второй раз (в течение 2 сек) — выход из приложения
+        """
+        current = self.root.ids.screen_manager.current
+        now = time.time()
+
+        # Не основной экран + есть история — возвращаемся назад
+        if current != "overview" and self.nav_stack:
+            prev = self.nav_stack.pop()
+            self.root.ids.screen_manager.current = prev
+            return True  # не закрываем приложение
+
+        # Если не основной экран и стек пуст — идём на overview
+        if current != "overview":
+            self.root.ids.screen_manager.current = "overview"
+            return True
+
+        # Основной экран
+        if current == "overview":
+            # Первый раз нажали — показываем подсказку
+            if now - self.exit_attempt_time > 2:
+                self.exit_attempt_time = now
+                MDSnackbar(
+                    MDSnackbarText(
+                        text="Нажмите «Назад» ещё раз для выхода",
+                    ),
+                    y=dp(24),
+                    pos_hint={"center_x": 0.5},
+                    size_hint_x=0.9,
+                    duration=2,
+                ).open()
+                return True  # не закрываем
+
+            # Второй раз — выходим
+            self.exit_attempt_time = 0.0
+            return False  # закрываем приложение
+
+        # fallback — закрываем
+        return False
+
+    # ─── Внутренние методы навигации ───
+
+    def _push_current(self):
+        """Поместить текущий экран в стек."""
+        current = self.root.ids.screen_manager.current
+        if current != "overview":
+            self.nav_stack.append(current)
+
+    def _reset_stack(self):
+        """Сбросить стек навигации (переключение табов)."""
+        self.nav_stack.clear()
 
 
 if __name__ == "__main__":

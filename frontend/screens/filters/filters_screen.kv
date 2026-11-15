@@ -6,18 +6,22 @@
         padding: "16dp"
         spacing: "8dp"
 
+        # Единая шапка со стрелкой назад
         MDBoxLayout:
+            orientation: "horizontal"
             adaptive_height: True
             spacing: "8dp"
 
             MDIconButton:
                 icon: "arrow-left"
-                on_release: root.go_back()
+                pos_hint: {"center_y": .5}
+                on_release: app.back()
 
             MDLabel:
                 text: "Фильтры"
-                font_style: "Title"
+                font_style: "Headline"
                 adaptive_height: True
+                pos_hint: {"center_y": .5}
 
         MDLabel:
             text: "Выберите значения и нажмите «Применить»"
