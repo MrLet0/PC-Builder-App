@@ -4,6 +4,10 @@ from typing import Any
 
 from auth_store import load_auth, save_auth, clear_auth
 
+# Таймаут запроса (подключение, чтение). Без него зависшее соединение на
+# мобильной сети держит экран в состоянии «Загрузка каталога» бесконечно.
+REQUEST_TIMEOUT = (5, 20)
+
 
 class APIClient:
     def __init__(self, base_url: str = "http://185.107.75.15/api/v1"):
@@ -67,6 +71,7 @@ class APIClient:
         url = f"{self.base_url}{endpoint}"
         headers = self._get_headers()
         try:
+            kwargs.setdefault("timeout", REQUEST_TIMEOUT)
             response = requests.request(method, url, headers=headers, **kwargs)
             if response.status_code == 204:
                 return None

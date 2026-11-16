@@ -206,9 +206,14 @@ class PCBuilderApp(MDApp):
 
         catalog = self.root.ids.screen_manager.get_screen("catalog")
 
-        catalog.open_category(category, subtype)
+        # Сначала показываем экран каталога и только следующим кадром запускаем
+        # загрузку. Иначе пользователь ждёт ответа сервера на предыдущем экране
+        # и не видит, что каталог уже открывается.
+        catalog.prepare_category(category, subtype)
 
         self.root.ids.screen_manager.current = "catalog"
+
+        Clock.schedule_once(lambda dt: catalog.load_category(), 0)
 
     # Выбор комплектующего
     def select_component(self, category: str, item: dict):

@@ -20,6 +20,10 @@ EXECUTOR = ThreadPoolExecutor(max_workers=2)
 # Размер страницы каталога: данные грузятся частями, а не все сразу.
 PAGE_SIZE = 20
 
+# Сколько карточек строить за один кадр. Построение виджетов дорогое, поэтому
+# список наполняется порциями и интерфейс остаётся отзывчивым.
+CARDS_PER_FRAME = 4
+
 # Поля, по которым сервер умеет сортировать каталог.
 SORT_FIELDS = [
     ("", "По умолчанию"),
@@ -70,6 +74,9 @@ class CatalogScreen(MDScreen):
         self._request_id = 0
         self._filters_request_id = 0
         self._sort_menu = None
+        # Очередь карточек, которые ещё не добавлены на экран.
+        self._pending_items: list[dict] = []
+        self._pending_request_id = 0
         Clock.schedule_once(self._delayed_init, 0.5)
 
     def _delayed_init(self, dt):
@@ -102,11 +109,17 @@ class CatalogScreen(MDScreen):
         endpoints = CATEGORY_ENDPOINTS.get(self.category)
         return endpoints[0][0] if endpoints else None
 
-    def open_category(self, category: str, subtype: str = ""):
+    def prepare_category(self, category: str, subtype: str = ""):
+        """Готовит экран к показу: сбрасывает состояние и включает надпись о загрузке.
+
+        Вызывается до переключения экрана, чтобы пользователь сразу увидел
+        «Загрузка каталога…», а не пустой список. Сеть здесь не трогается.
+        """
         self.category = category
         self.subtype = subtype
         self.total = 0
         self.loaded = 0
+        self.loading = True
         self.active_filters = {}
         self.search_text = ""
         self.sort_by = ""
@@ -123,7 +136,11 @@ class CatalogScreen(MDScreen):
             self.active_filters["category"] = {STORAGE_CATEGORIES[subtype]}
 
         self.ids.items_container.clear_widgets()
-        self.ids.status_label.text = "Загрузка каталога..."
+        self.ids.status_label.text = "Загрузка каталога…"
+        self._update_more_button()
+
+    def load_category(self):
+        """Запускает загрузку данных для уже открытого экрана категории."""
         self.load_filters()
         self.load_catalog()
 
@@ -232,16 +249,18 @@ class CatalogScreen(MDScreen):
         endpoints = self._endpoints()
 
         if not endpoints:
+            self.loading = False
             self.ids.status_label.text = "Неизвестная категория."
             return
 
         if self.api_client is None:
+            self.loading = False
             self.ids.status_label.text = "Клиент API ещё не готов."
             return
 
         self.loading = True
         if not append:
-            self.ids.status_label.text = "Загрузка каталога..."
+            self.ids.status_label.text = "Загрузка каталога…"
             self.loaded = 0
             self.total = 0
         self._request_id += 1
@@ -296,11 +315,10 @@ class CatalogScreen(MDScreen):
         if request_id != self._request_id:
             return
 
-        self.loading = False
-
         try:
             items, total = future.result()
         except Exception as exc:
+            self.loading = False
             self.ids.status_label.text = f"Ошибка загрузки: {exc}"
             return
 
@@ -309,19 +327,46 @@ class CatalogScreen(MDScreen):
             self.ids.items_container.clear_widgets()
 
         if not items and not append:
+            self.loading = False
             self.loaded = 0
             self.ids.status_label.text = "По выбранным фильтрам товаров не найдено."
             self._update_more_button()
             return
 
-        for item in items:
-            self.ids.items_container.add_widget(
-                self.create_item_card(item)
-            )
+        # Карточки строятся порциями по кадрам: десятки виджетов за один кадр
+        # подвешивают интерфейс на телефоне, и экран выглядит зависшим.
+        self._pending_items = list(items)
+        self._pending_request_id = request_id
+        self._render_chunk()
+
+    def _render_chunk(self):
+        """Добавляет следующую порцию карточек и обновляет надпись статуса."""
+        if self._pending_request_id != self._request_id:
+            # Пока карточки строились, пользователь сменил категорию.
+            self._pending_items = []
+            return
+
+        chunk = self._pending_items[: CARDS_PER_FRAME]
+        del self._pending_items[: CARDS_PER_FRAME]
+
+        for item in chunk:
+            self.ids.items_container.add_widget(self.create_item_card(item))
 
         self.loaded = len(self.ids.items_container.children)
-        self._update_more_button()
 
+        if self._pending_items:
+            self.ids.status_label.text = (
+                f"Загрузка каталога… показано {self.loaded} из {self.total}"
+            )
+            Clock.schedule_once(lambda dt: self._render_chunk(), 0)
+            return
+
+        self.loading = False
+        self._update_more_button()
+        self._update_status_text()
+
+    def _update_status_text(self):
+        """Итоговая надпись: сколько найдено, показано, с учётом фильтров."""
         active_count = sum(len(values) for values in self.active_filters.values())
         suffix = f" · Фильтров: {active_count}" if active_count else ""
         if self.search_text:
@@ -367,10 +412,14 @@ class CatalogScreen(MDScreen):
         )
         top.add_widget(self._create_image_widget(item.get("image_path")))
 
+        # Название, производитель и цена центрируются по высоте фото: без этого
+        # они прижимаются к верхнему краю и в карточке остаётся пустота снизу.
         header = MDBoxLayout(
             orientation="vertical",
             spacing=dp(2),
             adaptive_height=True,
+            size_hint_y=None,
+            pos_hint={"center_y": 0.5},
         )
         header.add_widget(
             MDLabel(
@@ -456,6 +505,7 @@ class CatalogScreen(MDScreen):
             spacing=dp(2),
             size_hint=(None, None),
             size=(dp(112), dp(112)),
+            pos_hint={"center_y": 0.5},
         )
 
         source = self._resolve_image_source(image_path)

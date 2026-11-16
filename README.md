@@ -137,16 +137,22 @@ python -m alembic upgrade head          # применить все миграц
 python -m alembic current               # проверить: a38776b55e4a (head)
 ```
 
-Залить начальные данные каталога (`catalog_seed.sql` содержит только `INSERT`):
+Залить начальные данные каталога рекомендуемым скриптом из корня проекта —
+он очищает таблицы каталога и применяет `data/db/catalog_seed.sql` целиком
+(`INSERT` базовых полей + `UPDATE` уточнений, цен и путей к фото), поэтому
+повторный запуск не плодит дубликаты. Цены в сиде ориентировочные:
+служат для приблизительного расчёта итога сборки, а не для актуальной розницы.
+
+```bash
+python tools/apply_seed.py
+python tools/check_seed.py   # проверка заполненности полей, цен и фото
+```
+
+Альтернатива напрямую через `psql` (только на чистую БД — INSERT'ы не
+идемпотентны):
 
 ```bash
 psql -h 127.0.0.1 -U postgres -d catalog -f ../data/db/catalog_seed.sql
-```
-
-Если `psql` не в PATH — через psycopg из корня проекта:
-
-```bash
-python -c "import psycopg; c = psycopg.connect(host='127.0.0.1', dbname='catalog', user='postgres', password='admin'); c.execute(open('data/db/catalog_seed.sql', encoding='utf-8').read()); c.commit()"
 ```
 
 ### 2.2. Пересоздание БД с нуля

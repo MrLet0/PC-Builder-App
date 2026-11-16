@@ -18,7 +18,7 @@
                 on_release: app.back()
 
             MDLabel:
-                text: "Каталог комплектующих"
+                text: "Каталог"
                 font_style: "Headline"
                 adaptive_height: True
                 pos_hint: {"center_y": .5}
@@ -49,11 +49,27 @@
                 pos_hint: {"center_y": .5}
                 on_release: root.open_sort_menu()
 
-        MDLabel:
-            id: status_label
-            text: "Выберите комплектующее"
-            theme_text_color: "Secondary"
+        # Строка состояния: пока идёт загрузка, слева крутится индикатор,
+        # чтобы экран не выглядел зависшим.
+        MDBoxLayout:
+            orientation: "horizontal"
             adaptive_height: True
+            spacing: "8dp"
+
+            MDCircularProgressIndicator:
+                size_hint: None, None
+                size: "20dp", "20dp"
+                pos_hint: {"center_y": .5}
+                active: root.loading
+                opacity: 1 if root.loading else 0
+                _no_ripple_effect: True
+
+            MDLabel:
+                id: status_label
+                text: "Выберите комплектующее"
+                theme_text_color: "Secondary"
+                adaptive_height: True
+                pos_hint: {"center_y": .5}
 
         MDScrollView:
             do_scroll_x: False

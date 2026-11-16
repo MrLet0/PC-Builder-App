@@ -1,0 +1,436 @@
+PC-BUILDER-APP — ШПАРГАЛКА ПО VPS, DOCKER И POSTGRESQL
+
+Сервер: Проект: /opt/pc-builder/repository Compose:
+/opt/pc-builder/repository/docker-compose.yml API-контейнер:
+pc-builder-api БД-контейнер: pc-builder-db База: catalog Пользователь:
+postgres API внутри VPS: http://127.0.0.1:8000
+IP: 185.107.75.15
+User: root
+Pass: winXP123456
+ВАЖНО
+
+-   Команды ниже выполняются на VPS от root.
+-   Перед рискованными изменениями делай резервную копию БД.
+-   НЕ выполняй docker compose down -v: эта команда удалит volume
+    PostgreSQL вместе со всеми данными.
+-   НЕ запускай catalog_seed.sql повторно без проверки: обычные INSERT
+    могут создать дубликаты или завершиться ошибкой уникальности.
+-   Не открывай порт PostgreSQL 5432 в интернет. Сейчас БД должна быть
+    доступна только внутри Docker-сети.
+-   Не публикуй содержимое .env: там пароль БД и SECRET_KEY.
+
+0. ПЕРЕЙТИ В ПАПКУ ПРОЕКТА
+
+cd /opt/pc-builder/repository
+
+1. СОСТОЯНИЕ DOCKER И КОНТЕЙНЕРОВ
+
+docker version docker compose version
+
+Состояние сервисов
+
+docker compose ps
+
+Все контейнеры, включая остановленные
+
+docker ps -a
+
+Использование диска Docker
+
+docker system df
+
+Использование памяти контейнерами
+
+docker stats
+
+2. ЗАПУСК, ОСТАНОВКА И ПЕРЕЗАПУСК
+
+cd /opt/pc-builder/repository
+
+Запустить все сервисы
+
+docker compose up -d
+
+Остановить контейнеры (данные БД сохраняются)
+
+docker compose stop
+
+Запустить остановленные контейнеры
+
+docker compose start
+
+Перезапустить API
+
+docker compose restart api
+
+Перезапустить PostgreSQL
+
+docker compose restart db
+
+Перезапустить всё
+
+docker compose restart
+
+Остановить и удалить контейнеры/сеть, НО СОХРАНИТЬ volume БД
+
+docker compose down
+
+Поднять контейнеры снова
+
+docker compose up -d
+
+НЕ ИСПОЛЬЗОВАТЬ ДЛЯ ОБЫЧНОЙ ОСТАНОВКИ: docker compose down -v Эта
+команда удаляет volume с данными PostgreSQL.
+
+3. ЛОГИ И ДИАГНОСТИКА
+
+Последние 100 строк логов API
+
+docker compose logs –tail=100 api
+
+Следить за логами API в реальном времени (Ctrl+C — выйти)
+
+docker compose logs -f api
+
+Логи PostgreSQL
+
+docker compose logs –tail=100 db
+
+Логи всех сервисов
+
+docker compose logs –tail=100
+
+Проверить API локально на VPS
+
+curl -i http://127.0.0.1:8000/api/v1/health
+
+Проверить подключение API к БД
+
+curl -i http://127.0.0.1:8000/api/v1/health/db
+
+Проверить Nginx
+
+nginx -t systemctl status nginx systemctl reload nginx
+
+Логи Nginx
+
+tail -n 100 /var/log/nginx/access.log tail -n 100
+/var/log/nginx/error.log
+
+4. ОБНОВИТЬ КОД И ПЕРЕСОБРАТЬ API
+
+После загрузки новых файлов проекта на сервер:
+
+cd /opt/pc-builder/repository
+
+Пересобрать только образ API
+
+docker compose build api
+
+Пересоздать API-контейнер с новым образом
+
+docker compose up -d api
+
+Посмотреть запуск
+
+docker compose logs –tail=100 api
+
+Одной последовательностью:
+
+docker compose build api && docker compose up -d api
+
+Если изменился docker-compose.yml: docker compose config docker compose
+up -d
+
+Если менялся только Python-код, образ всё равно нужно пересобрать,
+поскольку код копируется внутрь Docker image.
+
+5. ЗАПУСТИТЬ КОМАНДУ ВНУТРИ API-КОНТЕЙНЕРА
+
+Открыть shell внутри контейнера
+
+docker compose exec api sh
+
+Выполнить разовую команду Python
+
+docker compose exec api python -c “print(‘API container OK’)”
+
+Выйти из shell
+
+exit
+
+Если API-контейнер не запущен, одноразовую команду можно выполнить так:
+docker compose run –rm api
+
+6. POSTGRESQL: ВОЙТИ В БАЗУ И ВЫПОЛНЯТЬ SQL
+
+Открыть интерактивный psql
+
+docker compose exec db psql -U postgres -d catalog
+
+Внутри psql полезные команды: список баз данных список таблиц public.*
+таблицы схемы public ublic.cpu структура таблицы cpu public.gpu
+структура таблицы gpu с подробностями роли и пользователи схемы индексы
+информация о текущем подключении выйти
+
+Примеры SQL внутри psql: SELECT current_database(), current_user,
+version();
+
+SELECT COUNT() FROM public.cpu; SELECT COUNT() FROM public.gpu;
+
+SELECT id, name, manufacturer FROM public.cpu LIMIT 10; SELECT id, name,
+manufacturer FROM public.gpu LIMIT 10;
+
+SELECT pg_size_pretty(pg_database_size(‘catalog’));
+
+SELECT * FROM alembic_version;
+
+Запрос можно выполнить сразу из shell, не входя в psql: docker compose
+exec db psql -U postgres -d catalog -c “SELECT COUNT(*) FROM
+public.cpu;”
+
+Несколько строк SQL: docker compose exec -T db psql -U postgres -d
+catalog <<‘SQL’ SELECT COUNT() AS cpu_count FROM public.cpu; SELECT
+COUNT() AS gpu_count FROM public.gpu; SELECT * FROM alembic_version; SQL
+
+7. ALEMBIC: МИГРАЦИИ СХЕМЫ БД
+
+ВАЖНО: перед миграциями на рабочем сервере сначала сделай backup (раздел
+9).
+
+Посмотреть текущую ревизию БД
+
+docker compose run –rm api alembic current
+
+Посмотреть историю миграций
+
+docker compose run –rm api alembic history
+
+Применить все новые миграции до последней
+
+docker compose run –rm api alembic upgrade head
+
+Перейти на предыдущую миграцию (ОСТОРОЖНО: может удалить структуру/данные)
+
+docker compose run –rm api alembic downgrade -1
+
+Создать новую миграцию автоматически по изменениям SQLAlchemy-моделей
+
+docker compose run –rm api alembic revision –autogenerate -m “описание
+изменений”
+
+Создать пустую миграцию вручную
+
+docker compose run –rm api alembic revision -m “описание изменений”
+
+ВАЖНО ПРО AUTOGENERATE: 1. Сначала измени модели в backend/app/models/.
+2. Создай миграцию командой revision –autogenerate. 3. Открой созданный
+файл в backend/migrations/versions/. 4. Проверь upgrade() и downgrade()
+вручную. 5. Только после проверки примени alembic upgrade head.
+
+После изменения схемы на VPS: docker compose run –rm api alembic upgrade
+head
+
+Затем при необходимости перезапусти API: docker compose restart api
+
+8. SEED: НАЧАЛЬНОЕ НАПОЛНЕНИЕ КАТАЛОГА
+
+Текущий seed: data/db/catalog_seed.sql
+
+Выполнять только при первоначальном заполнении пустой БД: cd
+/opt/pc-builder/repository docker compose exec -T db psql -v
+ON_ERROR_STOP=1 -U postgres -d catalog < data/db/catalog_seed.sql
+
+Проверить количество: docker compose exec db psql -U postgres -d catalog
+-c “SELECT COUNT() FROM public.cpu;” docker compose exec db psql -U
+postgres -d catalog -c ”SELECT COUNT() FROM public.gpu;”
+
+Не выполняй seed повторно автоматически при каждом запуске контейнера.
+Перед повторным импортом проверь SQL-файл и текущее содержимое таблиц.
+
+9. BACKUP POSTGRESQL
+
+Создать каталог резервных копий
+
+mkdir -p /opt/pc-builder/backups chmod 700 /opt/pc-builder/backups
+
+Сделать полный логический backup БД в custom format
+
+cd /opt/pc-builder/repository
+BACKUP=“/opt/pc-builder/backups/catalog_$(date +%Y%m%d_%H%M%S).dump"
+docker compose exec -T db pg_dump -U postgres -d catalog -Fc > "$BACKUP”
+
+Проверить, что файл создан и не пустой
+
+ls -lh “$BACKUP”
+
+Посмотреть список объектов внутри backup
+
+docker compose exec -T db pg_restore –list < “$BACKUP” | head -n 40
+
+Посмотреть имеющиеся резервные копии
+
+ls -lh /opt/pc-builder/backups/
+
+Рекомендуется копировать backup ещё и на отдельный компьютер/носитель.
+Backup на том же VPS не защищает от потери всего сервера.
+
+10. ВОССТАНОВЛЕНИЕ BACKUP — ОЧЕНЬ ОСТОРОЖНО
+
+ВОССТАНОВЛЕНИЕ МОЖЕТ ПЕРЕЗАПИСАТЬ ТАБЛИЦЫ И ДАННЫЕ. Сначала убедись, что
+выбран правильный файл и сделан backup текущей БД.
+
+Пример восстановления в существующую БД: cd /opt/pc-builder/repository
+BACKUP=“/opt/pc-builder/backups/ИМЯ_ФАЙЛА.dump” docker compose exec -T
+db pg_restore
+-U postgres -d catalog
+–clean –if-exists –no-owner < “$BACKUP”
+
+Не вставляй команду, пока не заменишь ИМЯ_ФАЙЛА.dump на реальное имя.
+Опция –clean удаляет объекты, которые восстанавливаются из backup. Если
+не уверен — не выполняй восстановление, сначала уточни план.
+
+11. ПОЛЕЗНЫЕ ПРОВЕРКИ POSTGRESQL
+
+Готовность PostgreSQL
+
+docker compose exec db pg_isready -U postgres -d catalog
+
+Версия PostgreSQL
+
+docker compose exec db psql -U postgres -d catalog -c “SELECT
+version();”
+
+Размер БД
+
+docker compose exec db psql -U postgres -d catalog -c “SELECT
+pg_size_pretty(pg_database_size(‘catalog’));”
+
+Активные подключения
+
+docker compose exec db psql -U postgres -d catalog -c “SELECT pid,
+usename, application_name, state, wait_event_type, wait_event FROM
+pg_stat_activity;”
+
+Текущая версия Alembic
+
+docker compose exec db psql -U postgres -d catalog -c “SELECT * FROM
+alembic_version;”
+
+12. ПЕРЕМЕННЫЕ ОКРУЖЕНИЯ
+
+Открыть .env для редактирования
+
+nano /opt/pc-builder/repository/.env
+
+Проверить права доступа (должно быть ограничено root)
+
+ls -l /opt/pc-builder/repository/.env chmod 600
+/opt/pc-builder/repository/.env
+
+После изменения .env пересоздай API: cd /opt/pc-builder/repository
+docker compose up -d –force-recreate api
+
+Если менялся DB_PASSWORD, недостаточно изменить только .env: пароль
+пользователя PostgreSQL внутри уже созданного volume сам не изменится.
+Нужно отдельно изменить пароль роли в PostgreSQL и согласованно обновить
+переменные окружения. Не меняй DB_PASSWORD наугад.
+
+13. ОБНОВИТЬ ОБРАЗ POSTGRESQL
+
+Не делай docker compose pull и не меняй major-версию PostgreSQL без
+плана. Обновление PostgreSQL между major-версиями (например, 18 -> 19) —
+это отдельная процедура с backup и миграцией данных. Нельзя просто
+подключить старый PGDATA к контейнеру другой major-версии.
+
+14. АВАРИЙНАЯ ДИАГНОСТИКА
+
+Контейнеры и их статус
+
+docker compose ps -a
+
+Последние логи всех сервисов
+
+docker compose logs –tail=200
+
+Логи API
+
+docker compose logs –tail=200 api
+
+Логи БД
+
+docker compose logs –tail=200 db
+
+Проверить свободное место
+
+df -h
+
+Память
+
+free -h
+
+Проверить Nginx
+
+nginx -t systemctl status nginx –no-pager
+
+Перезапустить Docker daemon (остановит/перезапустит контейнеры)
+
+systemctl restart docker docker compose up -d
+
+Не удаляй volumes и не используй docker system prune --volumes, пока не
+убедишься, что в них нет нужных данных.
+
+15. ПОЛЕЗНЫЕ КОМАНДЫ NGINX
+
+Проверить конфигурацию
+
+nginx -t
+
+Перечитать конфигурацию без остановки сервера
+
+systemctl reload nginx
+
+Состояние
+
+systemctl status nginx –no-pager
+
+Активные сайты
+
+ls -l /etc/nginx/sites-enabled/
+
+Логи ошибок
+
+tail -f /var/log/nginx/error.log
+
+16. БЫСТРЫЙ ЧЕК-ЛИСТ ПОСЛЕ ОБНОВЛЕНИЯ
+
+cd /opt/pc-builder/repository
+
+1. Backup БД (см. раздел 9)
+
+2. Если менялась схема — применить миграции
+
+docker compose run –rm api alembic upgrade head
+
+3. Пересобрать API
+
+docker compose build api
+
+4. Перезапустить API с новым образом
+
+docker compose up -d api
+
+5. Проверить состояние
+
+docker compose ps
+
+6. Проверить API
+
+curl -i http://127.0.0.1:8000/api/v1/health curl -i
+http://127.0.0.1:8000/api/v1/health/db
+
+7. При ошибке посмотреть логи
+
+docker compose logs –tail=100 api
+
+КОНЕЦ ШПАРГАЛКИ
