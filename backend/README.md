@@ -7,11 +7,11 @@ Backend для мобильного приложения PC Builder с авто�
 ### Требования
 - Python 3.12+
 - PostgreSQL 18
-- Виртуальное окружение `.mac-venv`
+- Виртуальное окружение `.venv` в корне проекта
 
 ### Установка зависимостей
 ```bash
-source ../.mac-venv/bin/activate
+source ../.venv/bin/activate
 pip install -r ../requirements.txt
 ```
 
@@ -30,7 +30,8 @@ Swagger документация: `http://127.0.0.1:8000/docs`
 
 ### Запуск тестов
 ```bash
-./run_tests.sh
+./run_tests.sh              # Linux/macOS
+python -m pytest tests/ -q  # Windows
 ```
 
 ## 📁 Структура проекта
@@ -46,12 +47,13 @@ backend/
 │   │       ├── catalog.py       # Каталог комплектующих
 │   │       └── compatibility.py # Проверка совместимости
 │   ├── core/
-│   │   └── config.py            # Настройки из .env
+│   │   ├── config.py            # Настройки из .env
+│   │   └── logging_config.py    # Настройка журналирования
 │   ├── db/
 │   │   └── session.py           # Подключение к БД
 │   ├── models/                  # ORM модели SQLAlchemy
 │   │   ├── user.py
-│   │   ├── build.py             # сборка: одна таблица со ссылками на каталог
+│   │   ├── build.py             # сборка + промежуточная таблица build_components
 │   │   └── catalog.py           # 9 моделей каталога
 │   ├── repositories/            # Слой работы с БД
 │   │   ├── user_repository.py
@@ -68,20 +70,27 @@ backend/
 │   ├── utils/
 │   │   └── security.py          # JWT, хеширование паролей
 │   └── main.py                  # Главный файл приложения
+├── migrations/                  # Alembic-миграции
+│   ├── env.py                   # Конфигурация (URL берётся из .env)
+│   └── versions/                # Файлы миграций
 ├── tests/
-│   └── test_api.py              # 15 автотестов
+│   └── test_api.py              # 21 автотест (PostgreSQL)
+├── alembic.ini                  # Конфигурация Alembic
 └── run_tests.sh                 # Скрипт запуска тестов
 ```
 
 ## 🗄️ База данных
 
-### Таблицы (11 штук)
+### Таблицы (12 штук)
 
 **Пользователи и сборки:**
 - `users` - пользователи
-- `builds` - сборки ПК. Одна строка = одна сборка; комплектующие хранятся
-  в колонках-ссылках `cpu_id`, `gpu_id`, `motherboard_id`, `ram_id`,
-  `storage_id`, `psu_id`, `case_id`, `air_cooler_id`, `aio_cooler_id`
+- `builds` - сборки ПК (название, описание, владелец, даты)
+- `build_components` - промежуточная таблица связи сборки и комплектующего:
+  `build_id` (FK → `builds`, CASCADE), `component_type`, `component_id`.
+  Уникальность пары (`build_id`, `component_type`) не даёт добавить два
+  комплектующих одного типа; CHECK ограничивает `component_type`
+  известным набором значений.
 
 **Каталог комплектующих (9 таблиц):**
 - `cpu` - процессоры
@@ -95,9 +104,20 @@ backend/
 - `aio_cooler` - жидкостные СВО
 
 ### Связи
-- `users` → `builds` (1:N) с CASCADE
-- `builds` → таблицы каталога (FK на каждое выбранное комплектующее,
-  `ON DELETE SET NULL`)
+- `users` → `builds` (1:N) с `ON DELETE CASCADE`
+- `builds` ↔ `build_components` (1:N) с `ON DELETE CASCADE`
+- `builds` ↔ каталог через `build_components` — связь **N:M**
+  (одна сборка содержит много комплектующих, одна позиция каталога может
+  входить во многие сборки)
+
+### Индексы
+
+Индексы заведены только под реальные сценарии, без тотальной индексации:
+- `users(email)`, `users(username)` — уникальность и поиск при входе
+- `builds(owner_id)` — список сборок пользователя
+- `build_components(build_id)` — загрузка комплектующих сборки
+- каталог: `manufacturer` (фильтр), `socket` у `cpu`/`motherboard`
+  (проверка совместимости), `ram(type)`, `storage(category)`, `psu(wattage)`
 
 ### Миграции (Alembic)
 
@@ -117,6 +137,8 @@ python -m alembic history
 Миграции:
 - `initial schema` — все таблицы (users, builds, build_components, каталог)
 - `add build_components timestamps` — добавление колонки `created_at`
+- `add catalog indexes and component type check` — индексы каталога и
+  CHECK-ограничение на `build_components.component_type`
 
 После развёртывания схемы загрузить начальные данные каталога:
 
@@ -162,7 +184,7 @@ JWT токены с Bearer авторизацией:
 
 ### Каталог
 - `GET /api/v1/catalog/{category}` - список комплектующих
-  - Параметры: `search`, `sort_by`, `order` + поля фильтров
+  - Параметры: `search`, `sort_by`, `order`, `limit`, `offset` + поля фильтров
   - Категории: `cpus`, `gpus`, `motherboards`, `ram`, `storage`, `psus`, `cases`, `air-coolers`, `aio-coolers`
 
 ### Совместимость
@@ -184,13 +206,15 @@ JWT токены с Bearer авторизацией:
 - ✅ Swagger документация
 
 ### Кейс 3: PostgreSQL (100%)
-- ✅ 11 таблиц (требовалось 7+)
-- ✅ Связи 1:N и внешние ключи сборки на позиции каталога
+- ✅ 12 таблиц (требовалось 7+)
+- ✅ Две связи 1:N (`users`→`builds`, `builds`→`build_components`)
+- ✅ Связь N:M через промежуточную таблицу `build_components`
 - ✅ PK, FK, UNIQUE, NOT NULL, CHECK
-- ✅ Каскадное удаление
+- ✅ Каскадное удаление и правила удаления
 - ✅ Нормализация
-- ✅ Индексы
+- ✅ Обоснованные индексы (фильтры, соединения)
 - ✅ Начальные данные
+- ✅ Alembic: начальная миграция + две последующие
 
 ### Кейс 4: ORM (100%)
 - ✅ SQLAlchemy декларативные модели
@@ -200,7 +224,7 @@ JWT токены с Bearer авторизацией:
 - ✅ CRUD через repositories
 - ✅ Условия, сортировка, limit/offset
 - ✅ commit()/rollback()
-- ✅ Пакетная загрузка связанных данных (без N+1)
+- ✅ selectinload для загрузки связей (без N+1)
 - ✅ Разделение ORM и Pydantic
 - ✅ Защита от SQL-инъекций
 
@@ -208,8 +232,8 @@ JWT токены с Bearer авторизацией:
 - ✅ Слои: routes → services → repositories → models
 - ✅ Session через Depends
 - ✅ Конфиг в .env
-- ✅ Обработка исключений
-- ✅ 15 автотестов (требовалось 5+)
+- ✅ Обработка исключений и журналирование
+- ✅ 21 автотест (требовалось 5+), запускаются на PostgreSQL
 
 ### Кейс 6: Безопасность (100%)
 - ✅ JWT токены
@@ -224,7 +248,7 @@ JWT токены с Bearer авторизацией:
 
 ## 🧪 Тесты
 
-15 автоматических тестов:
+21 автоматический тест:
 - Health check
 - Регистрация (успех, дубликат email, несовпадение паролей)
 - Вход (успех, неверный пароль)
@@ -232,8 +256,20 @@ JWT токены с Bearer авторизацией:
 - Сборка с комплектующими (создание, замена, уникальность)
 - Доступ сборки только у владельца (403 для чужого пользователя)
 - Проверка авторизации
+- Сохранение сборки в БД и чтение после повторного запроса
+- Пагинация сборок (`limit`/`offset`)
+- Валидация типа комплектующего (Pydantic + CHECK в БД)
+- Пагинация, поиск и сортировка каталога
 
-Все тесты проверяют реальное сохранение в БД (SQLite для тестов).
+По умолчанию тесты работают на **PostgreSQL**: создаётся отдельная база
+`pc_builder_test` (если её нет) и очищается между тестами. Если сервер БД
+недоступен, используется SQLite как fallback. Явный адрес можно задать
+переменной окружения `TEST_DATABASE_URL`.
+
+```bash
+cd backend
+../.venv/Scripts/python.exe -m pytest tests/ -v
+```
 
 ## 🔄 Проверка совместимости
 

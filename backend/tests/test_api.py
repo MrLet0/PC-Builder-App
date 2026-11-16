@@ -1,23 +1,83 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import ARRAY, create_engine
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import sessionmaker
 from app.main import app
+from app.core.config import settings
 from app.db.session import Base
 from app.api.dependencies import get_db
 from app.models.catalog import CPU, GPU
 
 
-# PostgreSQL-массивы в SQLite не поддерживаются. Для тестов достаточно
-# отрендерить их как JSON: сами массивы в тестах не используются.
+# PostgreSQL-массивы в SQLite не поддерживаются. Для fallback-режима
+# достаточно отрендерить их как JSON: сами массивы в тестах не используются.
 @compiles(ARRAY, "sqlite")
 def _compile_array_for_sqlite(element, compiler, **kw):
     return "JSON"
 
 
-SQLALCHEMY_TEST_DATABASE_URL = "sqlite:///./test.db"
-engine = create_engine(SQLALCHEMY_TEST_DATABASE_URL, connect_args={"check_same_thread": False})
+TEST_DB_NAME = "pc_builder_test"
+
+
+def _ensure_postgres_test_db() -> bool:
+    """Создаёт отдельную БД для тестов, если её ещё нет.
+
+    Возвращает True, если PostgreSQL доступен.
+    """
+    try:
+        import psycopg
+
+        conn = psycopg.connect(
+            host=settings.DB_HOST,
+            port=settings.DB_PORT,
+            dbname="postgres",
+            user=settings.DB_USER,
+            password=settings.DB_PASSWORD,
+            autocommit=True,
+        )
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT 1 FROM pg_database WHERE datname = %s", (TEST_DB_NAME,)
+        )
+        if not cur.fetchone():
+            cur.execute(f"CREATE DATABASE {TEST_DB_NAME}")
+        conn.close()
+        return True
+    except Exception:
+        return False
+
+
+def _build_engine():
+    """Тестовый engine: PostgreSQL, при недоступности — SQLite.
+
+    Требование кейса 5 — проверять сохранение записей именно в PostgreSQL,
+    поэтому основной режим — PostgreSQL. SQLite остаётся как fallback для
+    окружений, где сервер БД не поднят.
+    """
+    explicit_url = os.environ.get("TEST_DATABASE_URL")
+    if explicit_url:
+        return create_engine(explicit_url)
+
+    if _ensure_postgres_test_db():
+        return create_engine(
+            "postgresql+psycopg://",
+            connect_args={
+                **settings.database_connect_args,
+                "dbname": TEST_DB_NAME,
+            },
+        )
+
+    return create_engine(
+        "sqlite:///./test.db",
+        connect_args={"check_same_thread": False},
+    )
+
+
+engine = _build_engine()
+IS_POSTGRES = engine.dialect.name == "postgresql"
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 def override_get_db():
@@ -275,3 +335,165 @@ def test_only_owner_can_update_or_delete_build(client, test_user):
 def test_unauthorized_access(client):
     response = client.get("/api/v1/builds")
     assert response.status_code == 401
+
+
+def test_build_persisted_and_readable_after_reconnect(client, test_user):
+    """Запись сохраняется в БД и доступна в новом запросе/сессии."""
+    create_response = client.post(
+        "/api/v1/builds",
+        json={"name": "Persistent build", "components": []},
+        headers={"Authorization": f"Bearer {test_user['token']}"},
+    )
+    assert create_response.status_code == 201
+    build_id = create_response.json()["id"]
+
+    # Проверяем напрямую в БД (не через кэш сессии приложения).
+    db = TestingSessionLocal()
+    try:
+        from app.models.build import Build
+
+        stored = db.query(Build).filter(Build.id == build_id).first()
+        assert stored is not None
+        assert stored.name == "Persistent build"
+    finally:
+        db.close()
+
+    # И повторным HTTP-запросом.
+    read_response = client.get(
+        f"/api/v1/builds/{build_id}",
+        headers={"Authorization": f"Bearer {test_user['token']}"},
+    )
+    assert read_response.status_code == 200
+    assert read_response.json()["name"] == "Persistent build"
+
+
+def test_builds_pagination(client, test_user):
+    for index in range(3):
+        client.post(
+            "/api/v1/builds",
+            json={"name": f"Build {index}", "components": []},
+            headers={"Authorization": f"Bearer {test_user['token']}"},
+        )
+
+    page = client.get(
+        "/api/v1/builds?limit=2&offset=0",
+        headers={"Authorization": f"Bearer {test_user['token']}"},
+    )
+    assert page.status_code == 200
+    assert len(page.json()) == 2
+
+    second_page = client.get(
+        "/api/v1/builds?limit=2&offset=2",
+        headers={"Authorization": f"Bearer {test_user['token']}"},
+    )
+    assert second_page.status_code == 200
+    assert len(second_page.json()) == 1
+
+    first_ids = {item["id"] for item in page.json()}
+    second_ids = {item["id"] for item in second_page.json()}
+    assert first_ids.isdisjoint(second_ids)
+
+
+def test_build_component_type_is_validated(client, test_user):
+    """Неизвестный тип комплектующего отклоняется схемой Pydantic."""
+    response = client.post(
+        "/api/v1/builds",
+        json={
+            "name": "Bad component",
+            "components": [
+                {"component_type": "keyboard", "component_id": 1},
+            ],
+        },
+        headers={"Authorization": f"Bearer {test_user['token']}"},
+    )
+    assert response.status_code == 422
+
+
+def test_build_component_type_check_constraint_in_db(client, test_user):
+    """БД тоже не принимает неизвестный тип (ограничение на уровне схемы)."""
+    if not IS_POSTGRES:
+        pytest.skip("CHECK-ограничение проверяется только на PostgreSQL")
+
+    create_response = client.post(
+        "/api/v1/builds",
+        json={"name": "Build for DB check", "components": []},
+        headers={"Authorization": f"Bearer {test_user['token']}"},
+    )
+    assert create_response.status_code == 201
+    build_id = create_response.json()["id"]
+
+    from sqlalchemy import text
+    from sqlalchemy.exc import IntegrityError
+
+    db = TestingSessionLocal()
+    try:
+        with pytest.raises(IntegrityError):
+            db.execute(
+                text(
+                    "INSERT INTO build_components "
+                    "(build_id, component_type, component_id) "
+                    "VALUES (:build_id, 'keyboard', 1)"
+                ),
+                {"build_id": build_id},
+            )
+            db.commit()
+    finally:
+        db.rollback()
+        db.close()
+
+
+def test_catalog_pagination(client):
+    db = TestingSessionLocal()
+    try:
+        for index in range(5):
+            db.add(
+                CPU(
+                    name=f"CPU {index}",
+                    manufacturer="Test",
+                    socket="AM5",
+                    cores=8,
+                    threads=16,
+                    tdp_watts=105,
+                )
+            )
+        db.commit()
+    finally:
+        db.close()
+
+    page = client.get("/api/v1/catalog/cpus?limit=2&offset=0")
+    assert page.status_code == 200
+    body = page.json()
+    assert body["total"] == 5
+    assert len(body["items"]) == 2
+
+    second_page = client.get("/api/v1/catalog/cpus?limit=2&offset=2")
+    assert second_page.status_code == 200
+    assert len(second_page.json()["items"]) == 2
+
+    first_ids = {item["id"] for item in body["items"]}
+    second_ids = {item["id"] for item in second_page.json()["items"]}
+    assert first_ids.isdisjoint(second_ids)
+
+
+def test_catalog_search_and_sort(client):
+    db = TestingSessionLocal()
+    try:
+        db.add_all([
+            CPU(name="Ryzen 9", manufacturer="AMD", socket="AM5",
+                cores=16, threads=32, tdp_watts=170),
+            CPU(name="Core i5", manufacturer="Intel", socket="LGA1700",
+                cores=6, threads=12, tdp_watts=65),
+        ])
+        db.commit()
+    finally:
+        db.close()
+
+    search = client.get("/api/v1/catalog/cpus?search=Ryzen")
+    assert search.status_code == 200
+    assert search.json()["total"] == 1
+    assert search.json()["items"][0]["name"] == "Ryzen 9"
+
+    sorted_response = client.get("/api/v1/catalog/cpus?sort_by=cores&order=desc")
+    assert sorted_response.status_code == 200
+    cores = [item["cores"] for item in sorted_response.json()["items"]]
+    assert cores == sorted(cores, reverse=True)

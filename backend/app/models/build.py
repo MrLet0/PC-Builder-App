@@ -1,7 +1,10 @@
 from datetime import datetime
 from typing import TYPE_CHECKING, List
 
-from sqlalchemy import String, DateTime, Integer, ForeignKey, func, Text, UniqueConstraint
+from sqlalchemy import (
+    String, DateTime, Integer, ForeignKey, func, Text, UniqueConstraint,
+    CheckConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
@@ -81,4 +84,11 @@ class BuildComponent(Base):
 
     __table_args__ = (
         UniqueConstraint("build_id", "component_type", name="uq_build_component_type"),
+        CheckConstraint(
+            "component_type IN ("
+            "'cpu', 'gpu', 'motherboard', 'ram', 'storage', "
+            "'psu', 'case', 'air_cooler', 'aio_cooler'"
+            ")",
+            name="build_components_type_check",
+        ),
     )

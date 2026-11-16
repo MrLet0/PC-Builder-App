@@ -10,10 +10,10 @@ from kivymd.uix.screen import MDScreen
 EXECUTOR = ThreadPoolExecutor(max_workers=2)
 
 COMPONENT_TITLES = {
-    "cpu": "CPU",
-    "gpu": "GPU",
+    "cpu": "Процессор",
+    "gpu": "Видеокарта",
     "motherboard": "Материнская плата",
-    "ram": "RAM",
+    "ram": "Оперативная память",
     "storage": "Накопитель",
     "psu": "Блок питания",
     "case": "Корпус",
@@ -174,9 +174,6 @@ class MyBuildsScreen(MDScreen):
 
         self.status_text = "Сборка удалена"
         self.load_builds()
-
-    def open_settings(self):
-        self.manager.current = "settings"
 
     def open_login(self):
         self.manager.current = "login"

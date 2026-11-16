@@ -1,6 +1,8 @@
 import time
 from pathlib import Path
+from threading import Thread
 
+from kivy.clock import Clock
 from kivy.lang import Builder
 from kivy.metrics import dp
 from kivymd.app import MDApp
@@ -72,7 +74,7 @@ MDBoxLayout:
                 icon: "view-dashboard"
 
             MDNavigationItemLabel:
-                text: "Overview"
+                text: "Обзор"
 
         MDNavigationItem:
 
@@ -81,7 +83,7 @@ MDBoxLayout:
                 icon: "monitor"
 
             MDNavigationItemLabel:
-                text: "Build"
+                text: "Сборка"
 
         MDNavigationItem:
 
@@ -90,7 +92,7 @@ MDBoxLayout:
                 icon: "cog-outline"
 
             MDNavigationItemLabel:
-                text: "Settings"
+                text: "Настройки"
 """
 
 
@@ -112,6 +114,14 @@ class PCBuilderApp(MDApp):
             "outline": "cog-outline",
             "active": "cog"
         }
+    }
+
+    # Подпись вкладки в нижней навигации → имя экрана в MDScreenManager.
+    # Имена экранов остаются латиницей: на них завязаны переходы из кода.
+    NAV_SCREENS = {
+        "Обзор": "overview",
+        "Сборка": "build",
+        "Настройки": "settings",
     }
 
     # Стек навигации (для кнопки «Назад»)
@@ -163,7 +173,9 @@ class PCBuilderApp(MDApp):
     # Переключение экранов и иконок навигации
     def switch_screen(self, bar, item, item_icon, item_text):
 
-        screen_name = item_text.lower()
+        screen_name = self.NAV_SCREENS.get(item_text)
+        if screen_name is None:
+            return
 
         # Сбрасываем стек навигации (переключение основных табов)
         self._reset_stack()
@@ -250,6 +262,36 @@ class PCBuilderApp(MDApp):
     def back_to_build(self):
         self._push_current()
         self.root.ids.screen_manager.current = "build"
+
+    # ─── Проверка сохранённой сессии при старте ───
+
+    def on_start(self):
+        """Сверяет сохранённый токен с сервером после запуска приложения.
+
+        Токен мог остаться от прошлого запуска, но пользователя в базе уже
+        нет (например, БД пересоздана) или истёк срок действия. Без этой
+        проверки приложение показывало бы «фантомный» аккаунт.
+        """
+        if not _api_client.token:
+            return
+        Thread(target=self._validate_saved_session, daemon=True).start()
+
+    def _validate_saved_session(self):
+        client = _api_client
+        if not client.token:
+            return
+        valid = client.validate_session()
+        Clock.schedule_once(lambda dt: self._apply_session_state(valid), 0)
+
+    def _apply_session_state(self, valid: bool):
+        """Обновляет экраны, зависящие от авторизации."""
+        if valid:
+            return
+        # Токен отклонён сервером — клиент уже его очистил.
+        for name in ("settings", "my_builds"):
+            screen = self.root.ids.screen_manager.get_screen(name)
+            if hasattr(screen, "check_auth_status"):
+                screen.check_auth_status()
 
     # ─── Метод навигации «назад» для UI-кнопок ───
 

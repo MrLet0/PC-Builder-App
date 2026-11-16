@@ -1,10 +1,13 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.logging_config import get_logger
 from app.models.build import Build
 from app.repositories.build_repository import BuildRepository
 from app.repositories.catalog_repository import CatalogRepository
 from app.schemas.build import BuildCreate, BuildUpdate
+
+logger = get_logger(__name__)
 
 
 class BuildService:
@@ -26,10 +29,12 @@ class BuildService:
             build = self.build_repo.create(user_id, build_data)
         except Exception:
             self.db.rollback()
+            logger.exception("Failed to create build for user_id=%s", user_id)
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Failed to create build",
             )
+        logger.info("Build created: id=%s user_id=%s", build.id, user_id)
         return self._serialize_many([build])[0]
 
     def update_build(self, build_id: int, user_id: int, build_data: BuildUpdate):
@@ -38,10 +43,14 @@ class BuildService:
             build = self.build_repo.update(build, build_data)
         except Exception:
             self.db.rollback()
+            logger.exception(
+                "Failed to update build id=%s user_id=%s", build_id, user_id
+            )
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Failed to update build",
             )
+        logger.info("Build updated: id=%s user_id=%s", build_id, user_id)
         return self._serialize_many([build])[0]
 
     def delete_build(self, build_id: int, user_id: int):
@@ -50,10 +59,14 @@ class BuildService:
             self.build_repo.delete(build)
         except Exception:
             self.db.rollback()
+            logger.exception(
+                "Failed to delete build id=%s user_id=%s", build_id, user_id
+            )
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Failed to delete build",
             )
+        logger.info("Build deleted: id=%s user_id=%s", build_id, user_id)
 
     def _get_owned_build(self, build_id: int, user_id: int) -> Build:
         """Возвращает сборку только её создателю.
@@ -63,11 +76,16 @@ class BuildService:
         """
         build = self.build_repo.get_by_id(build_id)
         if build is None:
+            logger.warning("Build not found: id=%s user_id=%s", build_id, user_id)
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Build not found",
             )
         if build.owner_id != user_id:
+            logger.warning(
+                "Access denied to build id=%s: owner_id=%s, requester_id=%s",
+                build_id, build.owner_id, user_id,
+            )
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Only the build owner can access this build",

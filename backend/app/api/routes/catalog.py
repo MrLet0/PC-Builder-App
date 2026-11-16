@@ -1,10 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from app.api.dependencies import get_db
+from app.core.logging_config import get_logger
 from app.repositories.catalog_repository import CatalogRepository
 from app.schemas import CatalogResponse
 
 router = APIRouter(prefix="/api/v1/catalog", tags=["Catalog"])
+logger = get_logger(__name__)
 
 CATALOG_MAPPING = {
     "cpus": "cpu", "gpus": "gpu", "motherboards": "motherboard",
@@ -27,6 +29,7 @@ def get_catalog_filters(category: str, db: Session = Depends(get_db)):
         filters = catalog_repo.get_filter_options(internal_category)
         return {"category": category, "filters": filters}
     except Exception:
+        logger.exception("Failed to retrieve filters for category=%s", category)
         raise HTTPException(status_code=500, detail="Failed to retrieve catalog filters")
 
 
@@ -37,6 +40,8 @@ def get_catalog(
     search: str | None = Query(default=None, max_length=100),
     sort_by: str | None = Query(default=None, max_length=50),
     order: str = Query(default="asc", pattern="^(asc|desc)$"),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
     internal_category = CATALOG_MAPPING.get(category)
@@ -54,7 +59,7 @@ def get_catalog(
     catalog_repo = CatalogRepository(db)
     try:
         items, total = catalog_repo.get_by_category(
-            internal_category, search, sort_by, order, filters
+            internal_category, search, sort_by, order, filters, limit, offset
         )
         items_dict = [{k: v for k, v in item.__dict__.items() if not k.startswith("_")} for item in items]
         return CatalogResponse(
@@ -63,4 +68,7 @@ def get_catalog(
             total=total,
         )
     except Exception:
+        logger.exception(
+            "Failed to retrieve catalog for category=%s", category
+        )
         raise HTTPException(status_code=500, detail="Failed to retrieve catalog")

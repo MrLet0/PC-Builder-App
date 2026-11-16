@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
 from enum import Enum
 
 
@@ -23,15 +23,6 @@ class CompatibilityCheckResponse(BaseModel):
     can_boot: bool
     results: list[ComponentCompatibility]
     summary: str
-
-
-class CatalogItemResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
-    name: str
-    manufacturer: str
-    price: float | None
-    image_path: str | None
 
 
 class CatalogResponse(BaseModel):

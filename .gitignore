@@ -11,3 +11,5 @@ __pycache__/
 bin/
 *.apk
 auth.json
+.pytest_cache/
+*.db

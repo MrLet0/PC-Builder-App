@@ -9,12 +9,6 @@ class UserCreate(BaseModel):
     password_confirm: str
 
 
-# Полей для обновления профиля в текущей версии нет, но схема сохранена:
-# endpoints обновления пользователя подключаются к ней.
-class UserUpdate(BaseModel):
-    pass
-
-
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
@@ -32,7 +26,3 @@ class UserLogin(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
-
-
-class TokenData(BaseModel):
-    user_id: int | None = None

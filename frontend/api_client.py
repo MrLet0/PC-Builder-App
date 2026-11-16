@@ -10,9 +10,12 @@ class APIClient:
         self.base_url = base_url
         self.token: str | None = None
         self.user: dict | None = None
+        # Выставляется, когда сервер ответил 401 (токен недействителен).
+        self.session_expired = False
 
     def set_token(self, token: str):
         self.token = token
+        self.session_expired = False
 
     def clear_token(self):
         self.token = None
@@ -49,6 +52,17 @@ class APIClient:
             headers["Authorization"] = f"Bearer {self.token}"
         return headers
 
+    def _handle_unauthorized(self):
+        """Сбрасывает локальную сессию, когда сервер ответил 401.
+
+        Токен может быть просрочен или ссылаться на удалённого пользователя
+        (например, база данных пересоздана). В этом случае клиент должен
+        вернуться на экран авторизации.
+        """
+        self.clear_token()
+        clear_auth()
+        self.session_expired = True
+
     def _request(self, method: str, endpoint: str, **kwargs) -> dict[str, Any] | list | None:
         url = f"{self.base_url}{endpoint}"
         headers = self._get_headers()
@@ -58,14 +72,19 @@ class APIClient:
                 return None
             response.raise_for_status()
             return response.json()
+        except requests.exceptions.HTTPError as e:
+            status_code = getattr(e.response, "status_code", None)
+            if status_code == 401 and self.token:
+                self._handle_unauthorized()
+            print(f"API Error: {e}")
+            if e.response is not None:
+                try:
+                    print(f"Error detail: {e.response.json()}")
+                except ValueError:
+                    pass
+            raise
         except requests.exceptions.RequestException as e:
             print(f"API Error: {e}")
-            if hasattr(e, 'response') and e.response is not None:
-                try:
-                    error_detail = e.response.json()
-                    print(f"Error detail: {error_detail}")
-                except:
-                    pass
             raise
 
     # Auth endpoints
@@ -106,12 +125,30 @@ class APIClient:
             }
         self._persist_session()
 
-    def refresh_me(self):
-        """Обновляет профиль с сервера (для показа актуальных данных)."""
+    def validate_session(self) -> bool:
+        """Проверяет сохранённый токен на сервере.
+
+        Возвращает True, если сессия действительна. При ответе 401 токен
+        сбрасывается (пользователя нет или срок истёк). При сетевой ошибке
+        токен сохраняется: сервер может быть просто недоступен.
+        """
         if not self.token:
-            return None
-        self._load_profile()
-        return self.user
+            return False
+
+        try:
+            me = self._request("GET", "/auth/me")
+        except Exception:
+            return False
+
+        if not me:
+            return False
+
+        self.user = {
+            "email": me.get("email"),
+            "username": me.get("username"),
+        }
+        self._persist_session()
+        return True
 
     def logout(self):
         self.clear_token()
@@ -124,9 +161,6 @@ class APIClient:
     def create_build(self, name: str, description: str = None, components: list = None):
         data = {"name": name, "description": description, "components": components or []}
         return self._request("POST", "/builds", json=data)
-
-    def get_build(self, build_id: int):
-        return self._request("GET", f"/builds/{build_id}")
 
     def update_build(self, build_id: int, name: str = None, description: str = None, components: list = None):
         data = {}
@@ -143,12 +177,18 @@ class APIClient:
 
     # Catalog endpoints
     def get_catalog(self, category: str, search: str = None,
-                    sort_by: str = None, order: str = "asc", filters: dict | None = None):
+                    sort_by: str = None, order: str = "asc",
+                    filters: dict | None = None,
+                    limit: int | None = None, offset: int = 0):
         params = {"order": order}
         if search:
             params["search"] = search
         if sort_by:
             params["sort_by"] = sort_by
+        if limit is not None:
+            params["limit"] = limit
+        if offset:
+            params["offset"] = offset
         if filters:
             for field, values in filters.items():
                 if values:

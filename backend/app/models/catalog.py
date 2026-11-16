@@ -1,4 +1,4 @@
-from sqlalchemy import String, Integer, Numeric, Boolean, Text, ARRAY, JSON, CheckConstraint
+from sqlalchemy import Integer, Numeric, Boolean, Text, ARRAY, JSON, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.session import Base
@@ -8,8 +8,8 @@ class CPU(Base):
     __tablename__ = "cpu"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
-    manufacturer: Mapped[str] = mapped_column(Text, nullable=False)
-    socket: Mapped[str] = mapped_column(Text, nullable=False)
+    manufacturer: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    socket: Mapped[str] = mapped_column(Text, nullable=False, index=True)
     cores: Mapped[int] = mapped_column(Integer, nullable=False)
     threads: Mapped[int] = mapped_column(Integer, nullable=False)
     base_clock_ghz: Mapped[float | None] = mapped_column(Numeric(4, 2))
@@ -31,7 +31,7 @@ class GPU(Base):
     __tablename__ = "gpu"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
-    manufacturer: Mapped[str] = mapped_column(Text, nullable=False)
+    manufacturer: Mapped[str] = mapped_column(Text, nullable=False, index=True)
     vram_gb: Mapped[int | None] = mapped_column(Integer)
     pcie_version: Mapped[str | None] = mapped_column(Text)
     length_mm: Mapped[int | None] = mapped_column(Integer)
@@ -56,8 +56,8 @@ class Motherboard(Base):
     __tablename__ = "motherboard"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
-    manufacturer: Mapped[str] = mapped_column(Text, nullable=False)
-    socket: Mapped[str] = mapped_column(Text, nullable=False)
+    manufacturer: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    socket: Mapped[str] = mapped_column(Text, nullable=False, index=True)
     chipset: Mapped[str | None] = mapped_column(Text)
     form_factor: Mapped[str] = mapped_column(Text, nullable=False)
     ram_type: Mapped[str] = mapped_column(Text, nullable=False)
@@ -86,8 +86,8 @@ class RAM(Base):
     __tablename__ = "ram"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
-    manufacturer: Mapped[str] = mapped_column(Text, nullable=False)
-    type: Mapped[str] = mapped_column(Text, nullable=False)
+    manufacturer: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    type: Mapped[str] = mapped_column(Text, nullable=False, index=True)
     modules: Mapped[int] = mapped_column(Integer, default=1)
     capacity_gb: Mapped[int] = mapped_column(Integer, nullable=False)
     speed_mhz: Mapped[int | None] = mapped_column(Integer)
@@ -101,7 +101,7 @@ class Storage(Base):
     __tablename__ = "storage"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
-    manufacturer: Mapped[str] = mapped_column(Text, nullable=False)
+    manufacturer: Mapped[str] = mapped_column(Text, nullable=False, index=True)
     type: Mapped[str] = mapped_column(Text, nullable=False)
     size: Mapped[str] = mapped_column(Text, nullable=False)
     interface: Mapped[str] = mapped_column(Text, nullable=False)
@@ -110,7 +110,7 @@ class Storage(Base):
     write_speed_mbps: Mapped[int] = mapped_column(Integer, nullable=False)
     price: Mapped[float | None] = mapped_column(Numeric(12, 2))
     image_path: Mapped[str | None] = mapped_column(Text)
-    category: Mapped[str] = mapped_column(Text, nullable=False)
+    category: Mapped[str] = mapped_column(Text, nullable=False, index=True)
     form_factor: Mapped[str | None] = mapped_column(Text)
     protocol: Mapped[str | None] = mapped_column(Text)
     pcie_generation: Mapped[str | None] = mapped_column(Text)
@@ -126,8 +126,8 @@ class PSU(Base):
     __tablename__ = "psu"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
-    manufacturer: Mapped[str] = mapped_column(Text, nullable=False)
-    wattage: Mapped[int] = mapped_column(Integer, nullable=False)
+    manufacturer: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    wattage: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
     efficiency_rating: Mapped[str | None] = mapped_column(Text)
     modular: Mapped[str | None] = mapped_column(Text)
     form_factor: Mapped[str | None] = mapped_column(Text)
@@ -145,7 +145,7 @@ class PCCase(Base):
     __tablename__ = "pc_case"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
-    manufacturer: Mapped[str] = mapped_column(Text, nullable=False)
+    manufacturer: Mapped[str] = mapped_column(Text, nullable=False, index=True)
     supported_form_factors: Mapped[list] = mapped_column(ARRAY(Text), nullable=False)
     max_gpu_length_mm: Mapped[int | None] = mapped_column(Integer)
     max_cooler_height_mm: Mapped[int | None] = mapped_column(Integer)
@@ -165,7 +165,7 @@ class AirCooler(Base):
     __tablename__ = "air_cooler"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
-    manufacturer: Mapped[str] = mapped_column(Text, nullable=False)
+    manufacturer: Mapped[str] = mapped_column(Text, nullable=False, index=True)
     supported_sockets: Mapped[list] = mapped_column(ARRAY(Text), nullable=False)
     height_mm: Mapped[int | None] = mapped_column(Integer)
     max_tdp_watts: Mapped[int | None] = mapped_column(Integer)
@@ -180,7 +180,7 @@ class AIOCooler(Base):
     __tablename__ = "aio_cooler"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
-    manufacturer: Mapped[str] = mapped_column(Text, nullable=False)
+    manufacturer: Mapped[str] = mapped_column(Text, nullable=False, index=True)
     supported_sockets: Mapped[list] = mapped_column(ARRAY(Text), nullable=False)
     radiator_size_mm: Mapped[int] = mapped_column(Integer, nullable=False)
     fan_count: Mapped[int | None] = mapped_column(Integer)

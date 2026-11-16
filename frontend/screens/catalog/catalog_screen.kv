@@ -28,6 +28,27 @@
                 pos_hint: {"center_y": .5}
                 on_release: root.open_filters()
 
+        # Поиск и сортировка
+        MDBoxLayout:
+            adaptive_height: True
+            spacing: "8dp"
+
+            MDTextField:
+                id: search_field
+                mode: "outlined"
+                size_hint_y: None
+                height: "48dp"
+                on_text_validate: root.apply_search(self.text)
+
+                MDTextFieldHintText:
+                    text: "Поиск по названию"
+
+            MDIconButton:
+                id: sort_button
+                icon: "sort-alphabetical-ascending"
+                pos_hint: {"center_y": .5}
+                on_release: root.open_sort_menu()
+
         MDLabel:
             id: status_label
             text: "Выберите комплектующее"
@@ -43,3 +64,16 @@
                 adaptive_height: True
                 spacing: "8dp"
                 padding: "0dp", "4dp"
+
+        MDButton:
+            id: more_button
+            style: "tonal"
+            size_hint_y: None
+            height: 0
+            opacity: 0
+            disabled: True
+            on_release: root.load_more()
+
+            MDButtonText:
+                id: more_button_text
+                text: "Показать ещё"

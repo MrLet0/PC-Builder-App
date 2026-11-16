@@ -108,7 +108,9 @@ class CatalogRepository:
     def get_by_category(self, category: str,
                        search: str | None = None, sort_by: str | None = None,
                        order: str = "asc",
-                       filters: dict[str, list[str]] | None = None) -> tuple[list, int]:
+                       filters: dict[str, list[str]] | None = None,
+                       limit: int | None = None,
+                       offset: int = 0) -> tuple[list, int]:
         model = CATALOG_MODELS.get(category)
         if not model:
             return [], 0
@@ -125,6 +127,10 @@ class CatalogRepository:
             query = query.order_by(sort_column.desc() if order == "desc" else sort_column.asc())
         else:
             query = query.order_by(model.id.asc())
+        if offset:
+            query = query.offset(offset)
+        if limit is not None:
+            query = query.limit(limit)
         items = query.all()
         return items, total
 

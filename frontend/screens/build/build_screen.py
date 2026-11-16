@@ -429,7 +429,7 @@ class BuildScreen(MDScreen):
 
         overview = MDApp.get_running_app().root.ids.screen_manager.get_screen("overview")
         if overview is None:
-            self.notify("Экран Overview не найден")
+            self.notify("Экран «Обзор» не найден")
             return
 
         ok, message = overview.check_compatibility()

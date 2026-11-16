@@ -30,17 +30,20 @@ class SettingsScreen(MDScreen):
     def check_auth_status(self):
         client = self.api_client
         if client and client.token:
+            # Профиль показываем из кэша, но состояние сессии обязательно
+            # сверяем с сервером: пользователь мог быть удалён, а токен —
+            # просрочен.
             self.is_logged_in = True
             if client.user:
                 self._apply_user(client.user)
-            else:
-                # Профиль ещё не подтянут (например, токен восстановлен из
-                # локального хранилища) — запрашиваем его с сервера.
-                Clock.schedule_once(self._refresh_user, 0)
+            Clock.schedule_once(self._refresh_user, 0)
         else:
-            self.is_logged_in = False
-            self.user_name = ""
-            self.user_email = ""
+            self._reset_auth_view()
+
+    def _reset_auth_view(self):
+        self.is_logged_in = False
+        self.user_name = ""
+        self.user_email = ""
 
     def _apply_user(self, user: dict):
         self.user_name = user.get("username") or "Пользователь"
@@ -48,20 +51,19 @@ class SettingsScreen(MDScreen):
 
     def _refresh_user(self, dt=None):
         client = self.api_client
-        if not client or not client.token:
+        if not client:
             return
-        try:
-            user = client.refresh_me()
-        except Exception:
+        if not client.token:
+            self._reset_auth_view()
             return
-        if user:
-            self._apply_user(user)
-        else:
-            # Токен недействителен — сбрасываем локальную сессию.
-            client.logout()
-            self.is_logged_in = False
-            self.user_name = ""
-            self.user_email = ""
+
+        if client.validate_session():
+            self._apply_user(client.user or {})
+            self.is_logged_in = True
+        elif not client.token:
+            # Сервер ответил 401: пользователя нет или срок токена истёк.
+            self._reset_auth_view()
+        # Иначе — сетевая ошибка: оставляем оптимистичное состояние.
 
     def set_theme(self, theme: str):
         self.current_theme = theme
@@ -88,6 +90,4 @@ class SettingsScreen(MDScreen):
     def logout(self):
         if self.api_client:
             self.api_client.logout()
-        self.is_logged_in = False
-        self.user_name = ""
-        self.user_email = ""
+        self._reset_auth_view()

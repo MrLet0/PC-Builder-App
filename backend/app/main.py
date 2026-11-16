@@ -1,12 +1,17 @@
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from app.db.session import engine
+from app.core.logging_config import configure_logging, get_logger
 from app.api.routes import catalog, auth, builds, compatibility
+
+configure_logging()
+logger = get_logger(__name__)
 
 app = FastAPI(
     title="PC Builder API",
@@ -27,6 +32,22 @@ app.include_router(auth.router)
 app.include_router(builds.router)
 app.include_router(compatibility.router)
 
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Логирует непредвиденные ошибки и не раскрывает их клиенту.
+
+    Клиент получает общий ответ без traceback и текста исключения
+    (требование «не отображать внутренние исключения пользователю»).
+    """
+    logger.exception(
+        "Unhandled error on %s %s", request.method, request.url.path
+    )
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error"},
+    )
+
 # Фото комплектующих хранятся в БД как пути. Отдаём каталог data/assets
 # по /media, чтобы относительные пути вида "cpu/123.jpg" были доступны клиенту.
 MEDIA_ROOT = Path(__file__).resolve().parents[2] / "data" / "assets"
@@ -46,4 +67,5 @@ def database_health_check():
             connection.execute(text("SELECT 1"))
         return {"status": "ok", "database": "connected"}
     except SQLAlchemyError:
+        logger.exception("Database health check failed")
         raise HTTPException(status_code=503, detail="Database connection failed")

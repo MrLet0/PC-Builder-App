@@ -10,11 +10,23 @@ from kivymd.app import MDApp
 from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.card import MDCard
 from kivymd.uix.label import MDIcon, MDLabel
+from kivymd.uix.menu import MDDropdownMenu
 from kivymd.uix.screen import MDScreen
 
 from screens.catalog.catalog_specs import SPEC_ORDER, specs_for_item
 
 EXECUTOR = ThreadPoolExecutor(max_workers=2)
+
+# Размер страницы каталога: данные грузятся частями, а не все сразу.
+PAGE_SIZE = 20
+
+# Поля, по которым сервер умеет сортировать каталог.
+SORT_FIELDS = [
+    ("", "По умолчанию"),
+    ("name", "Название"),
+    ("price", "Цена"),
+    ("manufacturer", "Производитель"),
+]
 
 CATEGORY_ENDPOINTS = {
     "cpu": [("cpus", "Процессоры")],
@@ -45,6 +57,10 @@ class CatalogScreen(MDScreen):
     subtype = StringProperty("")
     loading = BooleanProperty(False)
     total = NumericProperty(0)
+    loaded = NumericProperty(0)
+    search_text = StringProperty("")
+    sort_by = StringProperty("")
+    sort_order = StringProperty("asc")
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -53,6 +69,7 @@ class CatalogScreen(MDScreen):
         self.available_filters: list[dict] = []
         self._request_id = 0
         self._filters_request_id = 0
+        self._sort_menu = None
         Clock.schedule_once(self._delayed_init, 0.5)
 
     def _delayed_init(self, dt):
@@ -89,7 +106,17 @@ class CatalogScreen(MDScreen):
         self.category = category
         self.subtype = subtype
         self.total = 0
+        self.loaded = 0
         self.active_filters = {}
+        self.search_text = ""
+        self.sort_by = ""
+        self.sort_order = "asc"
+
+        # Сбрасываем элементы управления поиска и сортировки.
+        if "search_field" in self.ids:
+            self.ids.search_field.text = ""
+        if "sort_button" in self.ids:
+            self.ids.sort_button.icon = "sort-alphabetical-ascending"
 
         # Для подкатегорий накопителей сразу включаем соответствующий фильтр.
         if category == "storage" and subtype in STORAGE_CATEGORIES:
@@ -99,6 +126,42 @@ class CatalogScreen(MDScreen):
         self.ids.status_label.text = "Загрузка каталога..."
         self.load_filters()
         self.load_catalog()
+
+    # ---------- Поиск и сортировка ----------
+    def apply_search(self, text: str):
+        """Применяет поисковый запрос (серверный поиск)."""
+        self.search_text = (text or "").strip()
+        self.reload_catalog()
+
+    def open_sort_menu(self):
+        """Открывает меню выбора поля и направления сортировки."""
+        items = []
+        for field, title in SORT_FIELDS:
+            for order, arrow in (("asc", "↑"), ("desc", "↓")):
+                items.append({
+                    "text": f"{title} {arrow}",
+                    "on_release": lambda f=field, o=order: self.set_sort(f, o),
+                })
+
+        self._sort_menu = MDDropdownMenu(
+            caller=self.ids.sort_button,
+            items=items,
+            width=dp(220),
+        )
+        self._sort_menu.open()
+
+    def set_sort(self, field: str, order: str):
+        if self._sort_menu is not None:
+            self._sort_menu.dismiss()
+            self._sort_menu = None
+        self.sort_by = field
+        self.sort_order = order
+        self.ids.sort_button.icon = (
+            "sort-alphabetical-descending"
+            if order == "desc"
+            else "sort-alphabetical-ascending"
+        )
+        self.reload_catalog()
 
     # ---------- Фильтры ----------
     def load_filters(self):
@@ -164,7 +227,7 @@ class CatalogScreen(MDScreen):
         }
 
     # ---------- Загрузка каталога ----------
-    def load_catalog(self):
+    def load_catalog(self, append: bool = False):
         self._ensure_api_client()
         endpoints = self._endpoints()
 
@@ -177,37 +240,58 @@ class CatalogScreen(MDScreen):
             return
 
         self.loading = True
-        self.ids.status_label.text = "Загрузка каталога..."
+        if not append:
+            self.ids.status_label.text = "Загрузка каталога..."
+            self.loaded = 0
+            self.total = 0
         self._request_id += 1
         request_id = self._request_id
         filters = self._filters_for_request()
+        offset = self.loaded if append else 0
 
         future = EXECUTOR.submit(
             self._fetch_items,
             endpoints,
             filters,
+            self.search_text,
+            self.sort_by,
+            self.sort_order,
+            PAGE_SIZE,
+            offset,
         )
         future.add_done_callback(
             lambda result: Clock.schedule_once(
-                lambda dt: self._show_result(result, request_id), 0
+                lambda dt: self._show_result(result, request_id, append), 0
             )
         )
 
-    def _fetch_items(self, endpoints, filters):
+    def _fetch_items(self, endpoints, filters, search, sort_by, order,
+                     limit, offset):
         combined_items = []
         total = 0
 
         for endpoint, _title in endpoints:
             data = self.api_client.get_catalog(
                 category=endpoint,
+                search=search or None,
+                sort_by=sort_by or None,
+                order=order,
                 filters=filters,
+                limit=limit,
+                offset=offset,
             )
             combined_items.extend(data.get("items", []))
             total += data.get("total", 0)
 
         return combined_items, total
 
-    def _show_result(self, future, request_id: int):
+    def load_more(self):
+        """Догружает следующую страницу каталога."""
+        if self.loading or self.loaded >= self.total:
+            return
+        self.load_catalog(append=True)
+
+    def _show_result(self, future, request_id: int, append: bool = False):
         # Ответ устаревшего запроса (сменилась категория или фильтр).
         if request_id != self._request_id:
             return
@@ -221,10 +305,13 @@ class CatalogScreen(MDScreen):
             return
 
         self.total = total
-        self.ids.items_container.clear_widgets()
+        if not append:
+            self.ids.items_container.clear_widgets()
 
-        if not items:
+        if not items and not append:
+            self.loaded = 0
             self.ids.status_label.text = "По выбранным фильтрам товаров не найдено."
+            self._update_more_button()
             return
 
         for item in items:
@@ -232,12 +319,28 @@ class CatalogScreen(MDScreen):
                 self.create_item_card(item)
             )
 
+        self.loaded = len(self.ids.items_container.children)
+        self._update_more_button()
+
         active_count = sum(len(values) for values in self.active_filters.values())
         suffix = f" · Фильтров: {active_count}" if active_count else ""
-        self.ids.status_label.text = f"Найдено: {self.total}{suffix}"
+        if self.search_text:
+            suffix += f" · Поиск: «{self.search_text}»"
+        self.ids.status_label.text = (
+            f"Найдено: {self.total} · Показано: {self.loaded}{suffix}"
+        )
+
+    def _update_more_button(self):
+        """Показывает кнопку «Показать ещё», пока есть непрогруженные данные."""
+        has_more = self.loaded < self.total
+        button = self.ids.more_button
+        button.height = dp(48) if has_more else 0
+        button.opacity = 1 if has_more else 0
+        button.disabled = not has_more
 
     def reload_catalog(self):
         self.total = 0
+        self.loaded = 0
         self.ids.items_container.clear_widgets()
         self.load_catalog()
 
