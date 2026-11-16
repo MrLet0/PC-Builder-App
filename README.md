@@ -2,6 +2,15 @@
 
 Мобильное приложение для сборки ПК с проверкой совместимости комплектующих.
 
+## 📚 Документация
+
+| Документ | О чём |
+|---|---|
+| [`docs/КАК_РАБОТАЕТ_ПРОЕКТ.md`](docs/КАК_РАБОТАЕТ_ПРОЕКТ.md) | Подробный разбор устройства: каждый слой, каждый экран, сквозные сценарии, вопросы на защите |
+| [`docs/Требования_мобильное_приложение_полный_чеклист.md`](docs/Требования_мобильное_приложение_полный_чеклист.md) | Чеклист требований к проекту |
+| [`backend/README.md`](backend/README.md) | Детали backend: эндпоинты, схема БД, тесты |
+| Swagger UI | `http://127.0.0.1:8000/docs` после запуска сервера |
+
 ## 🎯 Описание проекта
 
 Учебный проект полнофункционального приложения для:
@@ -125,10 +134,36 @@ cp .env.example .env
 ```bash
 cd backend
 python -m alembic upgrade head          # применить все миграции
+python -m alembic current               # проверить: a38776b55e4a (head)
+```
+
+Залить начальные данные каталога (`catalog_seed.sql` содержит только `INSERT`):
+
+```bash
 psql -h 127.0.0.1 -U postgres -d catalog -f ../data/db/catalog_seed.sql
 ```
 
-Проверить состояние миграций: `python -m alembic current`.
+Если `psql` не в PATH — через psycopg из корня проекта:
+
+```bash
+python -c "import psycopg; c = psycopg.connect(host='127.0.0.1', dbname='catalog', user='postgres', password='admin'); c.execute(open('data/db/catalog_seed.sql', encoding='utf-8').read()); c.commit()"
+```
+
+### 2.2. Пересоздание БД с нуля
+
+Удалить и создать базу (подключение идёт к служебной `postgres`):
+
+```bash
+psql -h 127.0.0.1 -U postgres -d postgres -c "DROP DATABASE IF EXISTS catalog WITH (FORCE);"
+psql -h 127.0.0.1 -U postgres -d postgres -c "CREATE DATABASE catalog;"
+```
+
+Затем повторить шаг 2.1. `WITH (FORCE)` закрывает активные подключения —
+без него дроп упадёт, если запущен uvicorn или открыт клиент БД.
+
+Пользователи сидом не создаются: после пересоздания нужно зарегистрироваться
+заново. Старый токен в `frontend/data/auth.json` приложение отбросит само —
+при старте он сверяется с сервером и при 401 очищается.
 
 ### 3. Запуск Backend
 
@@ -199,7 +234,7 @@ PC-Builder-App/
 ├── data/
 │   ├── assets/               # Фото комплектующих
 │   └── db/catalog_seed.sql   # Начальные данные каталога
-├── docs/                     # Требования и зависимости сборки APK
+├── docs/                     # Требования, зависимости APK, описание архитектуры
 ├── tools/                    # Скрипт подбора фото комплектующих
 ├── .env                      # Конфигурация (не в git)
 ├── .env.example              # Шаблон конфигурации
@@ -241,6 +276,7 @@ PC-Builder-App/
 ### Авторизация
 - `POST /api/v1/auth/register` - регистрация
 - `POST /api/v1/auth/login` - вход
+- `GET /api/v1/auth/me` - профиль по токену (требуется Bearer token)
 
 ### Сборки (требуется Bearer token)
 - `GET /api/v1/builds` - список сборок пользователя
@@ -266,13 +302,14 @@ PC-Builder-App/
 ## 🔧 Проверка совместимости
 
 Движок анализирует:
-- ✅ CPU ↔ Motherboard (socket, тип памяти)
-- ✅ RAM ↔ Motherboard (тип DDR, частота)
-- ✅ GPU ↔ Case (длина видеокарты)
-- ✅ Cooling ↔ CPU (поддержка сокета, TDP)
-- ✅ PSU (мощность для всей системы)
-- ✅ Case ↔ Motherboard (форм-фактор)
-- ✅ Storage (совместимость интерфейсов)
+- ✅ CPU ↔ плата (сокет, архитектура, тип памяти, разгон)
+- ✅ RAM ↔ плата и CPU (тип DDR, число модулей, объём, частота, каналы)
+- ✅ GPU ↔ плата / корпус / БП (слот PCIe x16, длина, разъём питания, мощность)
+- ✅ Охлаждение ↔ CPU / корпус (сокет крепления, TDP, высота, радиатор СЖО)
+- ✅ БП ↔ сборка (суммарное потребление, запас 25%, разъёмы, форм-фактор)
+- ✅ Корпус ↔ плата (форм-фактор, USB-C передней панели)
+- ✅ Накопитель ↔ плата / корпус (M.2, SATA, поколение PCIe, отсеки)
+- ✅ Сборка целиком (обязательные компоненты, вывод изображения, дисбаланс CPU/GPU)
 
 **Статусы:**
 - 🟢 `compatible` - полная совместимость
@@ -336,13 +373,13 @@ PC-Builder-App/
 
 **Backend:**
 - FastAPI 0.104+
-- SQLAlchemy 2.0+ (async)
-- Pydantic 2.5+
-- PostgreSQL 18
+- SQLAlchemy 2.0+ (sync, `Mapped`/`mapped_column`)
+- Pydantic 2.5+ / pydantic-settings
+- PostgreSQL 18 + psycopg 3
 - Alembic (миграции)
 - python-jose (JWT)
 - pwdlib (Argon2id)
-- pytest (тесты)
+- pytest + httpx (тесты)
 
 **Frontend:**
 - Kivy 2.2+
@@ -359,7 +396,7 @@ PC-Builder-App/
 - UNIQUE constraints в БД
 - 401/403 без раскрытия деталей
 
-## 📚 API Документация
+## 🧭 Swagger и OpenAPI
 
 После запуска backend:
 - Swagger UI: http://127.0.0.1:8000/docs
@@ -394,8 +431,25 @@ curl http://127.0.0.1:8000/api/v1/health
 pip install pytest
 
 # Запустите из backend/
-cd backend && pytest tests/ -v
+cd backend
+python -m pytest tests/ -v
 ```
+
+### `password authentication failed` при верном пароле
+Особенность psycopg 3.3.x: SQLAlchemy добавляет к соединению параметр
+`context=`, из-за чего пароль из URL-строки не принимается. В проекте это уже
+учтено — параметры передаются через `connect_args` (`config.database_connect_args`).
+Если добавляете новое подключение, делайте так же, а не через URL.
+
+### `database "catalog" is being accessed by other users`
+Остановите uvicorn / закройте клиент БД либо дропайте с `WITH (FORCE)`:
+```sql
+DROP DATABASE IF EXISTS catalog WITH (FORCE);
+```
+
+### `UnicodeDecodeError` при запуске Alembic
+В `backend/alembic.ini` нельзя писать кириллицу: configparser читает файл в
+cp1252. Комментарии — латиницей, URL БД — в `.env`.
 
 ## 📄 Лицензия
 
