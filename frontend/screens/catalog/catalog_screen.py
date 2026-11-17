@@ -154,9 +154,10 @@ class CatalogScreen(MDScreen):
         """Открывает меню выбора поля и направления сортировки."""
         items = []
         for field, title in SORT_FIELDS:
-            for order, arrow in (("asc", "↑"), ("desc", "↓")):
+            for order, icon in (("asc", "arrow-up"), ("desc", "arrow-down")):
                 items.append({
-                    "text": f"{title} {arrow}",
+                    "text": title,
+                    "leading_icon": icon,
                     "on_release": lambda f=field, o=order: self.set_sort(f, o),
                 })
 
