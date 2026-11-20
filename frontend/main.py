@@ -15,7 +15,7 @@ from screens.overview.overview_screen import OverviewScreen
 from screens.build.build_screen import BuildScreen
 from screens.settings.settings_screen import SettingsScreen
 from screens.catalog.catalog_screen import CatalogScreen
-from screens.catalog.product_detail_screen import ProductDetailScreen
+from screens.product_detail.product_detail import ProductDetailScreen
 from screens.filters.filters_screen import FiltersScreen
 from screens.login.login_screen import LoginScreen
 from screens.my_builds.my_builds_screen import MyBuildsScreen
@@ -33,7 +33,7 @@ _api_client.restore()
 
 
 def get_api_client():
-    return _api_client
+     return _api_client
 
 
 KV = """
@@ -158,7 +158,7 @@ class PCBuilderApp(MDApp):
         )
 
         Builder.load_file(
-            str(BASE_DIR / "screens/catalog/product_detail_screen.kv")
+            str(BASE_DIR / "screens/product_detail/product_detail.kv")
         )
 
         Builder.load_file(
