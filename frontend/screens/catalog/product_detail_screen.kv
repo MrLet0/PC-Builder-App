@@ -1,0 +1,45 @@
+<ProductDetailScreen>:
+    md_bg_color: self.theme_cls.backgroundColor
+
+    MDBoxLayout:
+        orientation: "vertical"
+        padding: "16dp"
+        spacing: "8dp"
+
+        # Шапка с кнопкой назад
+        MDBoxLayout:
+            orientation: "horizontal"
+            adaptive_height: True
+            spacing: "8dp"
+
+            MDIconButton:
+                icon: "arrow-left"
+                pos_hint: {"center_y": .5}
+                on_release: app.back()
+
+            MDLabel:
+                text: "Карточка товара"
+                font_style: "Headline"
+                adaptive_height: True
+                pos_hint: {"center_y": .5}
+
+        # Прокручиваемый контент
+        MDScrollView:
+            do_scroll_x: False
+
+            MDBoxLayout:
+                id: detail_container
+                orientation: "vertical"
+                adaptive_height: True
+                spacing: "6dp"
+                padding: "0dp", "8dp"
+
+        # Кнопка выбора
+        MDButton:
+            style: "filled"
+            size_hint_y: None
+            height: "48dp"
+            on_release: root.confirm_select()
+
+            MDButtonText:
+                text: "Выбрать для сборки"

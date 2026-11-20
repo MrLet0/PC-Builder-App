@@ -15,6 +15,7 @@ from screens.overview.overview_screen import OverviewScreen
 from screens.build.build_screen import BuildScreen
 from screens.settings.settings_screen import SettingsScreen
 from screens.catalog.catalog_screen import CatalogScreen
+from screens.catalog.product_detail_screen import ProductDetailScreen
 from screens.filters.filters_screen import FiltersScreen
 from screens.login.login_screen import LoginScreen
 from screens.my_builds.my_builds_screen import MyBuildsScreen
@@ -53,6 +54,9 @@ MDBoxLayout:
 
         CatalogScreen:
             name: "catalog"
+
+        ProductDetailScreen:
+            name: "product_detail"
 
         FiltersScreen:
             name: "filters"
@@ -154,6 +158,10 @@ class PCBuilderApp(MDApp):
         )
 
         Builder.load_file(
+            str(BASE_DIR / "screens/catalog/product_detail_screen.kv")
+        )
+
+        Builder.load_file(
             str(BASE_DIR / "screens/filters/filters_screen.kv")
         )
 
@@ -214,6 +222,13 @@ class PCBuilderApp(MDApp):
         self.root.ids.screen_manager.current = "catalog"
 
         Clock.schedule_once(lambda dt: catalog.load_category(), 0)
+
+    # Открытие детальной карточки товара
+    def open_product_detail(self, category: str, subtype: str, item: dict):
+        self._push_current()
+        screen = self.root.ids.screen_manager.get_screen("product_detail")
+        screen.open_item(item, category, subtype)
+        self.root.ids.screen_manager.current = "product_detail"
 
     # Выбор комплектующего
     def select_component(self, category: str, item: dict):

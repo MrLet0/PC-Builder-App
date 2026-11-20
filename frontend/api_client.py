@@ -10,7 +10,7 @@ REQUEST_TIMEOUT = (5, 20)
 
 
 class APIClient:
-    def __init__(self, base_url: str = "http://185.107.75.15/api/v1"):
+    def __init__(self, base_url: str = "http://127.0.0.1:8000/api/v1"):
         self.base_url = base_url
         self.token: str | None = None
         self.user: dict | None = None

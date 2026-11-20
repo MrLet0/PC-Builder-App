@@ -13,7 +13,7 @@ from kivymd.uix.label import MDIcon, MDLabel
 from kivymd.uix.menu import MDDropdownMenu
 from kivymd.uix.screen import MDScreen
 
-from screens.catalog.catalog_specs import SPEC_ORDER, specs_for_item
+from screens.catalog.catalog_specs import SPEC_ORDER
 
 EXECUTOR = ThreadPoolExecutor(max_workers=2)
 
@@ -452,32 +452,6 @@ class CatalogScreen(MDScreen):
         top.add_widget(header)
         content.add_widget(top)
 
-        spec_category = self._spec_category(item)
-        for label, value in specs_for_item(item, spec_category):
-            row = MDBoxLayout(
-                orientation="horizontal",
-                spacing=dp(8),
-                adaptive_height=True,
-            )
-            row.add_widget(
-                MDLabel(
-                    text=f"{label}:",
-                    font_size="12sp",
-                    theme_text_color="Secondary",
-                    size_hint_x=0.42,
-                    adaptive_height=True,
-                )
-            )
-            row.add_widget(
-                MDLabel(
-                    text=value,
-                    font_size="12sp",
-                    size_hint_x=0.58,
-                    adaptive_height=True,
-                )
-            )
-            content.add_widget(row)
-
         card.add_widget(content)
         card.bind(
             on_release=lambda instance, selected=item:
@@ -588,14 +562,7 @@ class CatalogScreen(MDScreen):
         return base_url.rsplit("/api/", 1)[0] + "/media"
 
     def select_item(self, item):
-        # Обычные категории называются так же, как в API. Исключение - кулеры:
-        # в каталоге это одна категория "cooler", а в API два отдельных типа.
-        backend_key = self.category
-        if self.category == "cooler":
-            backend_key = (
-                "aio_cooler" if self.subtype == "aio-cooler" else "air_cooler"
-            )
-
+        """Открывает детальную карточку товара."""
         app = MDApp.get_running_app()
-        app.select_component(backend_key, item)
+        app.open_product_detail(self.category, self.subtype, item)
 
