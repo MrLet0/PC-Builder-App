@@ -1,9 +1,27 @@
+from decimal import Decimal
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from app.api.dependencies import get_db
 from app.core.logging_config import get_logger
 from app.repositories.catalog_repository import CatalogRepository
 from app.schemas import CatalogResponse
+
+
+def _normalize_values(obj):
+    """Приводит Decimal к float перед JSON-сериализацией.
+
+    Pydantic v2 по умолчанию отдаёт Decimal как строку ("3.50"), из-за чего
+    фронт принимает числа строками и форматирование в карточке товара
+    работает некорректно. Обходим это явным преобразованием.
+    """
+    if isinstance(obj, Decimal):
+        return float(obj)
+    if isinstance(obj, dict):
+        return {key: _normalize_values(value) for key, value in obj.items()}
+    if isinstance(obj, list):
+        return [_normalize_values(value) for value in obj]
+    return obj
 
 router = APIRouter(prefix="/api/v1/catalog", tags=["Catalog"])
 logger = get_logger(__name__)
@@ -61,7 +79,10 @@ def get_catalog(
         items, total = catalog_repo.get_by_category(
             internal_category, search, sort_by, order, filters, limit, offset
         )
-        items_dict = [{k: v for k, v in item.__dict__.items() if not k.startswith("_")} for item in items]
+        items_dict = [
+            _normalize_values({k: v for k, v in item.__dict__.items() if not k.startswith("_")})
+            for item in items
+        ]
         return CatalogResponse(
             category=category,
             items=items_dict,

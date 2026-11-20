@@ -47,19 +47,17 @@ class ProductDetailScreen(MDScreen):
             adaptive_height=True,
             pos_hint={"center_y": 0.5},
         )
-        header.add_widget(MDLabel(
-            text=self.item_data.get("name") or "Без названия",
+        header.add_widget(self._wrapping_label(
+            self.item_data.get("name") or "Без названия",
             bold=True,
             font_size="18sp",
-            adaptive_height=True,
         ))
         manufacturer = self.item_data.get("manufacturer")
         if manufacturer:
-            header.add_widget(MDLabel(
-                text=str(manufacturer),
+            header.add_widget(self._wrapping_label(
+                str(manufacturer),
                 theme_text_color="Secondary",
                 font_size="14sp",
-                adaptive_height=True,
             ))
         header.add_widget(MDLabel(
             text=self._format_price(self.item_data.get("price")),
@@ -98,22 +96,38 @@ class ProductDetailScreen(MDScreen):
                 adaptive_height=True,
                 padding=(dp(4), dp(3)),
             )
-            row.add_widget(MDLabel(
-                text=f"{label}:",
+            row.add_widget(self._wrapping_label(
+                f"{label}:",
                 font_size="13sp",
                 theme_text_color="Secondary",
                 size_hint_x=0.45,
-                adaptive_height=True,
-                pos_hint={"top": 1},
             ))
-            row.add_widget(MDLabel(
-                text=value,
+            row.add_widget(self._wrapping_label(
+                value,
                 font_size="13sp",
                 size_hint_x=0.55,
-                adaptive_height=True,
-                pos_hint={"top": 1},
             ))
             container.add_widget(row)
+
+    def _wrapping_label(self, text, **kwargs):
+        """MDLabel, который переносит длинные строки по ширине родителя.
+
+        Без text_size Kivy-лейбл рисует текст одной строкой и обрезает его
+        справа. Это критично для JSON/ARRAY-полей (pcie_slots, usb_ports,
+        supported_sockets и т.п.), значения которых легко выходят за ширину
+        карточки. Связываем text_size с шириной виджета и оставляем высоту
+        свободной, чтобы adaptive_height корректно посчитал минимум.
+        """
+        kwargs.setdefault("adaptive_height", True)
+        kwargs.setdefault("halign", "left")
+        kwargs.setdefault("valign", "top")
+        label = MDLabel(text=text, **kwargs)
+        label.bind(size=self._sync_text_size)
+        return label
+
+    @staticmethod
+    def _sync_text_size(instance, size):
+        instance.text_size = (size[0], None)
 
     # ---------- Вспомогательные методы ----------
     def _spec_category(self) -> str:
