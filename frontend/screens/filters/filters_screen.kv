@@ -3,13 +3,16 @@
 
     MDBoxLayout:
         orientation: "vertical"
-        padding: "16dp"
+        # Сверху 12dp: кнопка-стрелка 48dp => центр шапки на той же высоте,
+        # что и у заголовков остальных экранов (Сборка, Настройки)
+        padding: "16dp", "12dp", "16dp", "16dp"
         spacing: "8dp"
 
         # Единая шапка со стрелкой назад
         MDBoxLayout:
             orientation: "horizontal"
-            adaptive_height: True
+            size_hint_y: None
+            height: "48dp"
             spacing: "8dp"
 
             MDIconButton:
@@ -17,11 +20,17 @@
                 pos_hint: {"center_y": .5}
                 on_release: app.back()
 
-            MDLabel:
+            # Обычный Kivy Label вместо MDLabel: MDLabel подставляет свой
+            # межстрочный интервал, из-за чего текст сидит выше центра.
+            # Здесь лейбл занимает всю высоту шапки, текст по центру.
+            Label:
                 text: "Фильтры"
-                font_style: "Headline"
-                adaptive_height: True
-                pos_hint: {"center_y": .5}
+                font_size: "32sp"
+                color: app.theme_cls.onBackgroundColor
+                line_height: 1
+                text_size: self.size
+                halign: "left"
+                valign: "middle"
 
         MDLabel:
             text: "Выберите значения и нажмите «Применить»"

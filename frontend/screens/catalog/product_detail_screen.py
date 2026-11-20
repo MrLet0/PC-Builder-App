@@ -104,12 +104,14 @@ class ProductDetailScreen(MDScreen):
                 theme_text_color="Secondary",
                 size_hint_x=0.45,
                 adaptive_height=True,
+                pos_hint={"top": 1},
             ))
             row.add_widget(MDLabel(
                 text=value,
                 font_size="13sp",
                 size_hint_x=0.55,
                 adaptive_height=True,
+                pos_hint={"top": 1},
             ))
             container.add_widget(row)
 

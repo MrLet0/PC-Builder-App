@@ -3,13 +3,16 @@
 
     MDBoxLayout:
         orientation: "vertical"
-        padding: "16dp"
+        # Сверху 12dp: кнопка-стрелка 48dp => центр шапки на той же высоте,
+        # что и у заголовков остальных экранов (Сборка, Настройки)
+        padding: "16dp", "12dp", "16dp", "16dp"
         spacing: "8dp"
 
         # Единая шапка со стрелкой назад
         MDBoxLayout:
             orientation: "horizontal"
-            adaptive_height: True
+            size_hint_y: None
+            height: "48dp"
             spacing: "8dp"
 
             MDIconButton:
@@ -17,11 +20,17 @@
                 pos_hint: {"center_y": .5}
                 on_release: app.back()
 
-            MDLabel:
+            # Обычный Kivy Label вместо MDLabel: MDLabel подставляет свой
+            # межстрочный интервал, из-за чего текст сидит выше центра.
+            # Здесь лейбл занимает всю высоту шапки, текст по центру.
+            Label:
                 text: "Каталог"
-                font_style: "Headline"
-                adaptive_height: True
-                pos_hint: {"center_y": .5}
+                font_size: "32sp"
+                color: app.theme_cls.onBackgroundColor
+                line_height: 1
+                text_size: self.size
+                halign: "left"
+                valign: "middle"
 
             MDIconButton:
                 icon: "filter-variant"
@@ -37,7 +46,8 @@
                 id: search_field
                 mode: "outlined"
                 size_hint_y: None
-                height: "48dp"
+                height: "56dp"
+                pos_hint: {"center_y": .5}
                 on_text_validate: root.apply_search(self.text)
 
                 MDTextFieldHintText:
@@ -53,7 +63,10 @@
         # чтобы экран не выглядел зависшим.
         MDBoxLayout:
             orientation: "horizontal"
-            adaptive_height: True
+            size_hint_y: None
+            # Высота строки фиксирована (минимум 24dp), текст центрируется внутри;
+            # если сообщение длинное и переносится, строка вырастает вместе с ним
+            height: max(dp(24), status_label.texture_size[1])
             spacing: "8dp"
 
             MDCircularProgressIndicator:
@@ -64,12 +77,16 @@
                 opacity: 1 if root.loading else 0
                 _no_ripple_effect: True
 
-            MDLabel:
+            # Обычный Label по той же причине, что и в шапке
+            Label:
                 id: status_label
                 text: "Выберите комплектующее"
-                theme_text_color: "Secondary"
-                adaptive_height: True
-                pos_hint: {"center_y": .5}
+                font_size: "14sp"
+                color: app.theme_cls.onSurfaceVariantColor
+                line_height: 1
+                halign: "left"
+                valign: "middle"
+                text_size: self.width, None
 
         MDScrollView:
             do_scroll_x: False
@@ -79,7 +96,9 @@
                 orientation: "vertical"
                 adaptive_height: True
                 spacing: "8dp"
-                padding: "0dp", "4dp"
+                # Сверху 0: отступ до первой карточки задаёт spacing родителя,
+                # иначе под строкой состояния зазор больше, чем над ней
+                padding: "0dp", "0dp", "0dp", "4dp"
 
         MDButton:
             id: more_button
