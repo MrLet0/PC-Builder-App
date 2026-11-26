@@ -71,6 +71,7 @@ MDBoxLayout:
         on_switch_tabs: app.switch_screen(*args)
 
         MDNavigationItem:
+            id: overview_nav_item
             active: True
         
             MDNavigationItemIcon:
@@ -81,6 +82,7 @@ MDBoxLayout:
                 text: "Обзор"
 
         MDNavigationItem:
+            id: build_nav_item
 
             MDNavigationItemIcon:
                 id: build_icon
@@ -90,6 +92,7 @@ MDBoxLayout:
                 text: "Сборка"
 
         MDNavigationItem:
+            id: settings_nav_item
 
             MDNavigationItemIcon:
                 id: settings_icon
@@ -224,11 +227,22 @@ class PCBuilderApp(MDApp):
         Clock.schedule_once(lambda dt: catalog.load_category(), 0)
 
     # Открытие детальной карточки товара
-    def open_product_detail(self, category: str, subtype: str, item: dict):
+    def open_product_detail(self, category: str, subtype: str, item_id: int):
+        """Открывает детальную карточку, подгружая полные данные по item_id."""
         self._push_current()
         screen = self.root.ids.screen_manager.get_screen("product_detail")
-        screen.open_item(item, category, subtype)
         self.root.ids.screen_manager.current = "product_detail"
+
+        def _load():
+            try:
+                item_data = get_api_client().get_catalog_item(category, item_id)
+                Clock.schedule_once(
+                    lambda dt: screen.open_item(item_data, category, subtype)
+                )
+            except Exception as e:
+                print(f"Error loading item {item_id}: {e}")
+
+        Thread(target=_load, daemon=True).start()
 
     # Выбор комплектующего
     def select_component(self, category: str, item: dict):
@@ -268,6 +282,11 @@ class PCBuilderApp(MDApp):
             "build": self.root.ids.build_icon,
             "settings": self.root.ids.settings_icon,
         }
+        nav_items = {
+            "overview": self.root.ids.overview_nav_item,
+            "build": self.root.ids.build_nav_item,
+            "settings": self.root.ids.settings_nav_item,
+        }
         # Экран «Мои сборки» открывается из настроек, поэтому подсвечиваем
         # в навигации именно Settings.
         active_name = "settings" if screen_name == "my_builds" else screen_name
@@ -277,6 +296,7 @@ class PCBuilderApp(MDApp):
                 if name == active_name
                 else self.NAV_ICONS[name]["outline"]
             )
+            nav_items[name].active = (name == active_name)
 
     # Возврат к сборке
     def back_to_build(self):

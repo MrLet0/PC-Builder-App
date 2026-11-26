@@ -10,6 +10,13 @@ CATALOG_MODELS = {
     "air_cooler": AirCooler, "aio_cooler": AIOCooler
 }
 
+# Поля, которые возвращаются в листинге каталога.
+# Остальные колонки не выбираются, чтобы не перегружать сеть и БД.
+LIST_FIELDS = ["id", "name", "manufacturer", "price", "image_path"]
+# Для storage дополнительно нужны type и category — они участвуют в
+# определении подкатегории и отображаются в характеристиках.
+LIST_FIELDS_STORAGE = LIST_FIELDS + ["type", "category"]
+
 # Поля, доступные для фильтрации в каталоге. Список ограничен намеренно:
 # произвольные query-параметры в SQL не попадают.
 # array=True означает, что колонка хранит массив PostgreSQL и фильтр
@@ -106,33 +113,58 @@ class CatalogRepository:
         self.db = db
 
     def get_by_category(self, category: str,
-                       search: str | None = None, sort_by: str | None = None,
-                       order: str = "asc",
-                       filters: dict[str, list[str]] | None = None,
-                       limit: int | None = None,
-                       offset: int = 0) -> tuple[list, int]:
+                        search: str | None = None, sort_by: str | None = None,
+                        order: str = "asc",
+                        filters: dict[str, list[str]] | None = None,
+                        limit: int | None = None,
+                        offset: int = 0) -> tuple[list, int]:
         model = CATALOG_MODELS.get(category)
         if not model:
             return [], 0
-        query = self.db.query(model)
+
+        # ── 1. Подсчёт общего количества (нужны все строки) ──
+        count_query = self.db.query(model)
         if search:
-            query = query.filter(or_(
+            count_query = count_query.filter(or_(
                 model.name.ilike(f"%{search}%"),
                 model.manufacturer.ilike(f"%{search}%")
             ))
-        query = self._apply_filters(query, model, category, filters)
-        total = query.count()
+        count_query = self._apply_filters(count_query, model, category, filters)
+        total = count_query.count()
+
+        # ── 2. Выборка только нужных полей ──
+        if category == "storage":
+            columns = [getattr(model, f) for f in LIST_FIELDS_STORAGE]
+        else:
+            columns = [getattr(model, f) for f in LIST_FIELDS]
+
+        list_query = self.db.query(*columns)
+        if search:
+            list_query = list_query.filter(or_(
+                model.name.ilike(f"%{search}%"),
+                model.manufacturer.ilike(f"%{search}%")
+            ))
+        list_query = self._apply_filters(list_query, model, category, filters)
+
         if sort_by and hasattr(model, sort_by):
             sort_column = getattr(model, sort_by)
-            query = query.order_by(sort_column.desc() if order == "desc" else sort_column.asc())
+            list_query = list_query.order_by(
+                sort_column.desc() if order == "desc" else sort_column.asc()
+            )
         else:
-            query = query.order_by(model.id.asc())
+            list_query = list_query.order_by(model.id.asc())
         if offset:
-            query = query.offset(offset)
+            list_query = list_query.offset(offset)
         if limit is not None:
-            query = query.limit(limit)
-        items = query.all()
-        return items, total
+            list_query = list_query.limit(limit)
+
+        rows = list_query.all()
+        items_dict = [
+            {col.key: value for col, value in zip(columns, row)}
+            for row in rows
+        ]
+
+        return items_dict, total
 
     def _apply_filters(self, query, model, category: str, filters: dict[str, list[str]] | None):
         if not filters:
@@ -251,6 +283,13 @@ class CatalogRepository:
     def get_component_by_id(self, category: str, component_id: int):
         model = CATALOG_MODELS.get(category)
         return self.db.query(model).filter(model.id == component_id).first() if model else None
+
+    def get_by_id(self, category: str, component_id: int):
+        """Полная информация о компоненте — все поля модели."""
+        model = CATALOG_MODELS.get(category)
+        if model is None:
+            return None
+        return self.db.query(model).filter(model.id == component_id).first()
 
     def get_components_by_ids(self, components: dict[str, int]) -> dict:
         result = {}

@@ -29,7 +29,11 @@ logger = get_logger(__name__)
 CATALOG_MAPPING = {
     "cpus": "cpu", "gpus": "gpu", "motherboards": "motherboard",
     "ram": "ram", "storage": "storage", "psus": "psu",
-    "air-coolers": "air_cooler", "aio-coolers": "aio_cooler", "cases": "case"
+    "air-coolers": "air_cooler", "aio-coolers": "aio_cooler", "cases": "case",
+    # Алиасы для фронтенда, который использует внутренние ключи
+    "cpu": "cpu", "gpu": "gpu", "motherboard": "motherboard",
+    "psu": "psu", "case": "case",
+    "air-cooler": "air_cooler", "aio-cooler": "aio_cooler",
 }
 
 RESERVED_QUERY_PARAMS = {"search", "sort_by", "order"}
@@ -49,6 +53,28 @@ def get_catalog_filters(category: str, db: Session = Depends(get_db)):
     except Exception:
         logger.exception("Failed to retrieve filters for category=%s", category)
         raise HTTPException(status_code=500, detail="Failed to retrieve catalog filters")
+
+
+@router.get("/{category}/{component_id}")
+def get_catalog_item(
+    category: str,
+    component_id: int,
+    db: Session = Depends(get_db),
+):
+    """Полная информация о компоненте для экрана карточки товара."""
+    internal_category = CATALOG_MAPPING.get(category)
+    if internal_category is None:
+        raise HTTPException(status_code=404, detail=f"Unknown category: {category}")
+
+    catalog_repo = CatalogRepository(db)
+    item = catalog_repo.get_by_id(internal_category, component_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail=f"Component {component_id} not found")
+
+    items_dict = _normalize_values(
+        {k: v for k, v in item.__dict__.items() if not k.startswith("_")}
+    )
+    return items_dict
 
 
 @router.get("/{category}", response_model=CatalogResponse)
@@ -79,10 +105,8 @@ def get_catalog(
         items, total = catalog_repo.get_by_category(
             internal_category, search, sort_by, order, filters, limit, offset
         )
-        items_dict = [
-            _normalize_values({k: v for k, v in item.__dict__.items() if not k.startswith("_")})
-            for item in items
-        ]
+        # items уже содержит словари с нужными полями (LIST_FIELDS)
+        items_dict = [_normalize_values(item) for item in items]
         return CatalogResponse(
             category=category,
             items=items_dict,

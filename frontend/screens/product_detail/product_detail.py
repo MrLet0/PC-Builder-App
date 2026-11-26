@@ -33,6 +33,15 @@ class ProductDetailScreen(MDScreen):
         container = self.ids.detail_container
         container.clear_widgets()
 
+        if not self.item_data:
+            container.add_widget(MDLabel(
+                text="Загрузка данных…",
+                theme_text_color="Secondary",
+                font_size="16sp",
+                adaptive_height=True,
+            ))
+            return
+
         # --- Фото + название + производитель + цена ---
         top = MDBoxLayout(
             orientation="horizontal",

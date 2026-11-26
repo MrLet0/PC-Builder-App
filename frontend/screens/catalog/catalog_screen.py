@@ -564,5 +564,10 @@ class CatalogScreen(MDScreen):
     def select_item(self, item):
         """Открывает детальную карточку товара."""
         app = MDApp.get_running_app()
-        app.open_product_detail(self.category, self.subtype, item)
+        item_id = item.get("id")
+        if item_id is None:
+            return
+        # Для кулеров передаём endpoint, а не общий ключ "cooler"
+        category = self.subtype if self.category == "cooler" and self.subtype else self.category
+        app.open_product_detail(category, self.subtype, item_id)
 

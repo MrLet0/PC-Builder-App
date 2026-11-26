@@ -491,9 +491,52 @@ def test_catalog_search_and_sort(client):
     search = client.get("/api/v1/catalog/cpus?search=Ryzen")
     assert search.status_code == 200
     assert search.json()["total"] == 1
-    assert search.json()["items"][0]["name"] == "Ryzen 9"
+    data = search.json()["items"][0]
+    assert data["name"] == "Ryzen 9"
+    # Каталог возвращает только базовые поля
+    assert "id" in data
+    assert "manufacturer" in data
+    assert "price" in data
 
-    sorted_response = client.get("/api/v1/catalog/cpus?sort_by=cores&order=desc")
+    # Сортировка по id — всегда доступна
+    sorted_response = client.get("/api/v1/catalog/cpus?sort_by=id&order=desc")
     assert sorted_response.status_code == 200
-    cores = [item["cores"] for item in sorted_response.json()["items"]]
-    assert cores == sorted(cores, reverse=True)
+    ids = [item["id"] for item in sorted_response.json()["items"]]
+    assert ids == sorted(ids, reverse=True)
+
+
+def test_catalog_item_detail(client, test_user):
+    """Эндпоинт GET /catalog/{category}/{id} возвращает все поля."""
+    db = TestingSessionLocal()
+    try:
+        cpu = CPU(
+            name="Ryzen 9 7950X", manufacturer="AMD", socket="AM5",
+            cores=16, threads=32, base_clock_ghz=4.5, boost_clock_ghz=5.7,
+            tdp_watts=170, memory_type=["DDR5"], max_memory_gb=128,
+            memory_channels=2, price=55000.0, image_path="cpu/ryzen9.jpg",
+            release_year=2022, architecture="Zen 4",
+            memory_max_speed_mhz=5200, integrated_graphics_model="Radeon",
+            unlocked=True,
+        )
+        db.add(cpu)
+        db.commit()
+        cpu_id = cpu.id
+    finally:
+        db.close()
+
+    resp = client.get(f"/api/v1/catalog/cpus/{cpu_id}")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["name"] == "Ryzen 9 7950X"
+    assert data["cores"] == 16
+    assert data["threads"] == 32
+    assert data["base_clock_ghz"] == 4.5
+    assert data["boost_clock_ghz"] == 5.7
+    assert data["tdp_watts"] == 170
+    assert data["unlocked"] is True
+    assert "memory_type" in data
+    # price пришёл float (не Decimal)
+    assert isinstance(data["price"], float)
+
+    # несуществующий компонент
+    assert client.get("/api/v1/catalog/cpus/99999").status_code == 404

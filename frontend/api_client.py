@@ -203,6 +203,10 @@ class APIClient:
     def get_catalog_filters(self, category: str):
         return self._request("GET", f"/catalog/{category}/filters")
 
+    def get_catalog_item(self, category: str, component_id: int):
+        """Полная информация о компоненте для карточки товара."""
+        return self._request("GET", f"/catalog/{category}/{component_id}")
+
     # Compatibility endpoint
     def check_compatibility(self, components: dict[str, int]):
         data = {"components": components}
