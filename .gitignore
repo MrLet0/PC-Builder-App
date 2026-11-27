@@ -13,3 +13,4 @@ bin/
 auth.json
 .pytest_cache/
 *.db
+backups/

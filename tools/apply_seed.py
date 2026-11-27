@@ -17,7 +17,7 @@ engine = create_engine(
     connect_args=settings.database_connect_args,
 )
 
-seed_path = PROJECT_ROOT / "data" / "db" / "catalog_seed.sql"
+seed_path = PROJECT_ROOT / "data" / "db" / "catalog_seed_merged.sql"
 sql = seed_path.read_text(encoding="utf-8")
 
 # INSERT'ы в seed не идемпотентны (нет ON CONFLICT), поэтому перед применением
@@ -39,7 +39,7 @@ with engine.begin() as conn:
         )
     conn.exec_driver_sql(
         "TRUNCATE " + ", ".join(f"public.{t}" for t in CATALOG_TABLES)
-        + " RESTART IDENTITY"
+        + " RESTART IDENTITY CASCADE"
     )
     # Используем exec_driver_sql, чтобы SQLAlchemy не интерпретировал % в JSON
     # как bind-параметры.
