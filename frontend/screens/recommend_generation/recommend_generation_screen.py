@@ -85,9 +85,9 @@ class RecommendGenerationScreen(MDScreen):
         app = MDApp.get_running_app()
         if app is None:
             return
-        # Назад с результатов ведёт к настройке параметров.
-        if not app.nav_stack or app.nav_stack[-1] != "recommend_setup":
-            app.nav_stack.append("recommend_setup")
+        # nav_stack уже содержит [overview, recommend_setup, recommend_generation]
+        # после нажатия "Назад" с результатов попадём на recommend_generation,
+        # а оттуда — на recommend_setup
         app.root.ids.screen_manager.current = "recommend_results"
 
     def _on_error(self, message: str):

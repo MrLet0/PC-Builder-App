@@ -80,8 +80,7 @@ class RecommendResultsScreen(MDScreen):
                 lines.append(str(item))
         return "\n".join(lines)
 
-    @staticmethod
-    def _create_card(index: int, build: dict) -> ResultCard:
+    def _create_card(self, index: int, build: dict) -> ResultCard:
         compatibility = build.get("compatibility") or {}
         status = compatibility.get("overall_status")
         performance = build.get("performance") or {}
@@ -109,6 +108,7 @@ class RecommendResultsScreen(MDScreen):
             warnings_text=(
                 f"Замечаний: {warnings}" if warnings else "Без замечаний"
             ),
+            screen=self,
         )
 
     # ---------- Действия ----------
@@ -128,4 +128,9 @@ class RecommendResultsScreen(MDScreen):
         MDApp.get_running_app().load_build(build_for_constructor(build))
 
     def change_parameters(self):
-        MDApp.get_running_app().back()
+        # Возврат сразу на настройку параметров (пропускаем generation)
+        app = MDApp.get_running_app()
+        # Убираем generation из стека, если он там есть
+        if app.nav_stack and app.nav_stack[-1] == "recommend_generation":
+            app.nav_stack.pop()
+        app.open_recommend_setup()

@@ -95,4 +95,5 @@ class RecommendSetupScreen(MDScreen):
         recommend_store.loading = True
 
         app = MDApp.get_running_app()
+        app._push_current()  # запомнить setup в стеке для кнопки "Назад"
         app.root.ids.screen_manager.current = "recommend_generation"
