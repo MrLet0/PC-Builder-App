@@ -280,6 +280,17 @@ class CatalogRepository:
             return "number"
         return "string"
 
+    def get_all(self, category: str) -> list:
+        """Все позиции категории.
+
+        Нужно подбору сборок: генератору требуется полный набор вариантов,
+        а не страница каталога с limit/offset.
+        """
+        model = CATALOG_MODELS.get(category)
+        if model is None:
+            return []
+        return self.db.query(model).order_by(model.id.asc()).all()
+
     def get_component_by_id(self, category: str, component_id: int):
         model = CATALOG_MODELS.get(category)
         return self.db.query(model).filter(model.id == component_id).first() if model else None

@@ -115,6 +115,38 @@
                             MDButtonText:
                                 text: "Открыть"
 
+                # Подбор сборки
+                MDCard:
+                    style: "outlined"
+                    adaptive_height: True
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "8dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: "Подбор сборки"
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDLabel:
+                            text: "Три сборки под бюджет: Gaming, Workstation и универсальная"
+                            theme_text_color: "Secondary"
+                            font_size: "14sp"
+                            adaptive_height: True
+
+                        MDButton:
+                            style: "elevated"
+                            size_hint_y: None
+                            height: "48dp"
+                            on_release: app.open_recommend_setup()
+
+                            MDButtonText:
+                                text: "Подобрать"
+
                 # Тема приложения
                 MDCard:
                     style: "outlined"

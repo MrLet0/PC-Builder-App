@@ -1,0 +1,310 @@
+
+<RecommendSetupScreen>:
+    md_bg_color: self.theme_cls.backgroundColor
+
+    MDBoxLayout:
+        orientation: "vertical"
+        spacing: "8dp"
+        padding: "16dp"
+
+        # Единая шапка со стрелкой назад
+        MDBoxLayout:
+            orientation: "horizontal"
+            adaptive_height: True
+            spacing: "8dp"
+
+            MDIconButton:
+                icon: "arrow-left"
+                pos_hint: {"center_y": .5}
+                on_release: app.back()
+
+            MDBoxLayout:
+                orientation: "vertical"
+                adaptive_height: True
+                spacing: "2dp"
+
+                MDLabel:
+                    text: "Подбор сборки"
+                    font_style: "Headline"
+                    adaptive_height: True
+
+                MDLabel:
+                    text: "Три варианта под ваш бюджет"
+                    theme_text_color: "Secondary"
+                    adaptive_height: True
+
+        MDScrollView:
+            do_scroll_x: False
+
+            MDBoxLayout:
+                orientation: "vertical"
+                spacing: "8dp"
+                padding: "0dp", "4dp"
+                adaptive_height: True
+
+                # Бюджет
+                MDCard:
+                    style: "outlined"
+                    adaptive_height: True
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "8dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: "Бюджет"
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDTextField:
+                            id: budget_field
+                            mode: "outlined"
+                            size_hint_y: None
+                            height: "56dp"
+                            input_filter: "float"
+                            text: root.budget_text
+                            on_text: root.budget_text = self.text
+
+                            MDTextFieldHintText:
+                                text: "Например, 150000"
+
+                            MDTextFieldHelperText:
+                                text: "Стоимость всей сборки в рублях"
+                                mode: "persistent"
+
+                # Предпочтения
+                MDCard:
+                    style: "outlined"
+                    adaptive_height: True
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "12dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: "Предпочтения"
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDLabel:
+                            text: "Необязательно — можно оставить любой вариант"
+                            theme_text_color: "Secondary"
+                            font_size: "13sp"
+                            adaptive_height: True
+
+                        # Процессор
+                        MDLabel:
+                            text: "Процессор"
+                            adaptive_height: True
+
+                        MDBoxLayout:
+                            adaptive_height: True
+                            spacing: "8dp"
+
+                            MDButton:
+                                style: "filled" if not root.cpu_brand else "outlined"
+                                size_hint: None, None
+                                size: "96dp", "40dp"
+                                on_release: root.choose_cpu_brand("")
+
+                                MDButtonText:
+                                    text: "Любой"
+                                    font_size: "13sp"
+
+                            MDButton:
+                                style: "filled" if root.cpu_brand == "Intel" else "outlined"
+                                size_hint: None, None
+                                size: "96dp", "40dp"
+                                on_release: root.choose_cpu_brand("Intel")
+
+                                MDButtonText:
+                                    text: "Intel"
+                                    font_size: "13sp"
+
+                            MDButton:
+                                style: "filled" if root.cpu_brand == "AMD" else "outlined"
+                                size_hint: None, None
+                                size: "96dp", "40dp"
+                                on_release: root.choose_cpu_brand("AMD")
+
+                                MDButtonText:
+                                    text: "AMD"
+                                    font_size: "13sp"
+
+                        # Видеокарта
+                        MDLabel:
+                            text: "Видеокарта"
+                            adaptive_height: True
+
+                        MDBoxLayout:
+                            adaptive_height: True
+                            spacing: "8dp"
+
+                            MDButton:
+                                style: "filled" if not root.gpu_brand else "outlined"
+                                size_hint: None, None
+                                size: "70dp", "40dp"
+                                on_release: root.choose_gpu_brand("")
+
+                                MDButtonText:
+                                    text: "Любая"
+                                    font_size: "13sp"
+
+                            MDButton:
+                                style: "filled" if root.gpu_brand == "NVIDIA" else "outlined"
+                                size_hint: None, None
+                                size: "70dp", "40dp"
+                                on_release: root.choose_gpu_brand("NVIDIA")
+
+                                MDButtonText:
+                                    text: "NVIDIA"
+                                    font_size: "13sp"
+
+                            MDButton:
+                                style: "filled" if root.gpu_brand == "AMD" else "outlined"
+                                size_hint: None, None
+                                size: "70dp", "40dp"
+                                on_release: root.choose_gpu_brand("AMD")
+
+                                MDButtonText:
+                                    text: "AMD"
+                                    font_size: "13sp"
+
+                            MDButton:
+                                style: "filled" if root.gpu_brand == "Intel" else "outlined"
+                                size_hint: None, None
+                                size: "70dp", "40dp"
+                                on_release: root.choose_gpu_brand("Intel")
+
+                                MDButtonText:
+                                    text: "Intel"
+                                    font_size: "13sp"
+
+                        # Минимальные объёмы памяти и накопителя
+                        MDBoxLayout:
+                            adaptive_height: True
+                            spacing: "8dp"
+
+                            MDTextField:
+                                id: min_ram_field
+                                mode: "outlined"
+                                size_hint_y: None
+                                height: "56dp"
+                                input_filter: "int"
+                                text: root.min_ram
+                                on_text: root.min_ram = self.text
+
+                                MDTextFieldHintText:
+                                    text: "ОЗУ, ГБ"
+
+                            MDTextField:
+                                id: min_storage_field
+                                mode: "outlined"
+                                size_hint_y: None
+                                height: "56dp"
+                                input_filter: "int"
+                                text: root.min_storage
+                                on_text: root.min_storage = self.text
+
+                                MDTextFieldHintText:
+                                    text: "Накопитель, ГБ"
+
+                        # Wi-Fi на плате
+                        MDBoxLayout:
+                            adaptive_height: True
+                            spacing: "8dp"
+
+                            MDLabel:
+                                text: "Wi-Fi на материнской плате"
+                                adaptive_height: True
+                                pos_hint: {"center_y": .5}
+
+                            MDSwitch:
+                                id: wifi_switch
+                                pos_hint: {"center_y": .5}
+
+                        # Охлаждение
+                        MDLabel:
+                            text: "Охлаждение"
+                            adaptive_height: True
+
+                        MDBoxLayout:
+                            adaptive_height: True
+                            spacing: "8dp"
+
+                            MDButton:
+                                style: "filled" if root.cooler_type == "any" else "outlined"
+                                size_hint: None, None
+                                size: "88dp", "40dp"
+                                on_release: root.choose_cooler("any")
+
+                                MDButtonText:
+                                    text: "Любое"
+                                    font_size: "13sp"
+
+                            MDButton:
+                                style: "filled" if root.cooler_type == "air" else "outlined"
+                                size_hint: None, None
+                                size: "104dp", "40dp"
+                                on_release: root.choose_cooler("air")
+
+                                MDButtonText:
+                                    text: "Воздушное"
+                                    font_size: "13sp"
+
+                            MDButton:
+                                style: "filled" if root.cooler_type == "aio" else "outlined"
+                                size_hint: None, None
+                                size: "88dp", "40dp"
+                                on_release: root.choose_cooler("aio")
+
+                                MDButtonText:
+                                    text: "СЖО"
+                                    font_size: "13sp"
+
+                        # Форм-фактор платы
+                        MDLabel:
+                            text: "Форм-фактор платы"
+                            adaptive_height: True
+
+                        MDBoxLayout:
+                            adaptive_height: True
+                            spacing: "8dp"
+
+                            MDButton:
+                                style: "filled" if not root.form_factor else "outlined"
+                                size_hint: None, None
+                                size: "96dp", "40dp"
+                                on_release: root.choose_form_factor("")
+
+                                MDButtonText:
+                                    text: "Любой"
+                                    font_size: "13sp"
+
+                            MDButton:
+                                style: "filled" if root.form_factor == "ATX" else "outlined"
+                                size_hint: None, None
+                                size: "96dp", "40dp"
+                                on_release: root.choose_form_factor("ATX")
+
+                                MDButtonText:
+                                    text: "ATX"
+                                    font_size: "13sp"
+
+                MDButton:
+                    style: "filled"
+                    size_hint_y: None
+                    height: "48dp"
+                    on_release: root.start()
+
+                    MDButtonIcon:
+                        icon: "auto-fix"
+
+                    MDButtonText:
+                        text: "Подобрать сборки"

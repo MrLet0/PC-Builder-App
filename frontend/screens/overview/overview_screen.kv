@@ -68,6 +68,41 @@
                 padding: "0dp", "8dp", "0dp", "0dp"
                 adaptive_height: True
 
+                # Подбор готовой сборки под бюджет
+                MDCard:
+                    style: "outlined"
+                    adaptive_height: True
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "8dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: "Подбор сборки"
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDLabel:
+                            text: "Три готовых варианта под ваш бюджет: для игр, для работы и универсальный"
+                            theme_text_color: "Secondary"
+                            font_size: "13sp"
+                            adaptive_height: True
+
+                        MDButton:
+                            style: "filled"
+                            size_hint_y: None
+                            height: "44dp"
+                            on_release: app.open_recommend_setup()
+
+                            MDButtonIcon:
+                                icon: "auto-fix"
+
+                            MDButtonText:
+                                text: "Подобрать"
+
                 # Совместимость по комплектующим: CPU ........ Совместим
                 MDCard:
                     style: "outlined"

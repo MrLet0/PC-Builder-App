@@ -9,7 +9,9 @@ from app.main import app
 from app.core.config import settings
 from app.db.session import Base
 from app.api.dependencies import get_db
-from app.models.catalog import CPU, GPU
+from app.models.catalog import (
+    CPU, GPU, Motherboard, RAM, Storage, PSU, PCCase, AirCooler,
+)
 
 
 # PostgreSQL-массивы в SQLite не поддерживаются. Для fallback-режима
@@ -540,3 +542,119 @@ def test_catalog_item_detail(client, test_user):
 
     # несуществующий компонент
     assert client.get("/api/v1/catalog/cpus/99999").status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Подбор сборок
+# ---------------------------------------------------------------------------
+
+def test_recommendations_reject_invalid_budget(client):
+    response = client.post(
+        "/api/v1/recommendations/generate", json={"budget": 0}
+    )
+    assert response.status_code == 422
+
+
+def test_recommendations_generate_without_catalog(client):
+    response = client.post(
+        "/api/v1/recommendations/generate", json={"budget": 150000}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["builds"] == []
+    assert len(body["unavailable"]) == 3
+
+
+def _seed_minimal_catalog(db):
+    """Минимальный совместимый набор для проверки генератора."""
+    cpu = CPU(
+        name="Test CPU", manufacturer="Test", socket="AM5", cores=8,
+        threads=16, base_clock_ghz=4.0, boost_clock_ghz=5.0, tdp_watts=65,
+        memory_type=["DDR5"], max_memory_gb=128, memory_channels=2,
+        memory_max_speed_mhz=6000, price=20000, release_year=2024,
+        architecture="Zen 4", integrated_graphics_model="Test iGPU",
+    )
+    mb = Motherboard(
+        name="Test MB", manufacturer="Test", socket="AM5", chipset="B650",
+        form_factor="ATX", ram_type="DDR5", ram_slots=4, max_ram_gb=128,
+        max_memory_speed_mhz=6000, sata_ports=4, wifi=True, bluetooth=True,
+        price=15000, supported_cpu_architectures=["Zen 4"],
+        supported_storage_form_factors=["M.2"],
+        pcie_slots=[{"slot": "PCIEX16", "version": "4.0", "lanes": "x16"}],
+        m2_slots_details=[{"slot": "M2_1", "interface": "PCIe 4.0 x4"}],
+        supports_cpu_overclocking=True,
+    )
+    ram = RAM(
+        name="Test RAM", manufacturer="Test", type="DDR5", modules=2,
+        capacity_gb=32, speed_mhz=6000, price=10000,
+    )
+    storage = Storage(
+        name="Test SSD", manufacturer="Test", type="SSD", size="1TB",
+        interface="PCIe 4.0 x4", capacity_gb=1000, read_speed_mbps=7000,
+        write_speed_mbps=6000, price=8000, category="M2_SSD",
+        form_factor="M.2 2280", protocol="NVMe", pcie_generation="4.0",
+    )
+    psu = PSU(
+        name="Test PSU", manufacturer="Test", wattage=750,
+        efficiency_rating="80 PLUS Gold", modular="fully_modular",
+        form_factor="ATX",
+        cpu_power_connectors=[{"type": "EPS_4+4_PIN", "quantity": 2}],
+        gpu_power_connectors=[{"type": "PCIe_6+2_PIN", "quantity": 2}],
+        sata_power_connectors=[{"type": "SATA_POWER", "quantity": 4}],
+        price=10000, atx_version="ATX 3.0",
+    )
+    case = PCCase(
+        name="Test Case", manufacturer="Test",
+        supported_form_factors=["ATX"], max_gpu_length_mm=350,
+        max_cooler_height_mm=170, max_psu_length_mm=200,
+        psu_form_factor="ATX", price=7000,
+        drive_bays=[{"type": "2.5_inch", "quantity": 2}],
+        radiator_support=[{"position": "front", "radiator_size_mm": 240}],
+        included_fans_count=3,
+    )
+    cooler = AirCooler(
+        name="Test Cooler", manufacturer="Test", supported_sockets=["AM5"],
+        height_mm=160, max_tdp_watts=200, fan_size_mm=120, price=5000,
+    )
+    gpu = GPU(
+        name="Test GPU", manufacturer="Test", vram_gb=12, pcie_version="4.0",
+        length_mm=250, tdp_watts=200, power_connector="1x 8-pin",
+        recommended_psu_watts=600, price=40000, release_year=2024,
+        chip_name="Test Chip", memory_bus_bits=192,
+        memory_bandwidth_gbps=500,
+    )
+    db.add_all([cpu, mb, ram, storage, psu, case, cooler, gpu])
+    db.commit()
+
+
+def test_recommendations_generate_with_catalog(client):
+    db = TestingSessionLocal()
+    try:
+        _seed_minimal_catalog(db)
+    finally:
+        db.close()
+
+    response = client.post(
+        "/api/v1/recommendations/generate",
+        json={"budget": 150000},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["builds"], "Должна быть хотя бы одна сборка"
+    assert body["comparison"] is not None
+
+    for build in body["builds"]:
+        assert build["total_price"] <= 150000
+        assert build["components"]
+        assert build["compatibility"]["overall_status"] in (
+            "compatible", "warning",
+        )
+        assert isinstance(build["analysis"]["pros"], list)
+        assert isinstance(build["analysis"]["cons"], list)
+        assert isinstance(build["analysis"]["reasoning"], list)
+
+    types = {
+        component["component_type"]
+        for component in body["builds"][0]["components"]
+    }
+    assert {"cpu", "gpu", "motherboard", "ram", "storage", "psu", "case"} <= types

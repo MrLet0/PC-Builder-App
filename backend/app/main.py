@@ -8,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from app.db.session import engine
 from app.core.logging_config import configure_logging, get_logger
-from app.api.routes import catalog, auth, builds, compatibility
+from app.api.routes import catalog, auth, builds, compatibility, recommendations
 
 configure_logging()
 logger = get_logger(__name__)
@@ -31,6 +31,7 @@ app.include_router(catalog.router)
 app.include_router(auth.router)
 app.include_router(builds.router)
 app.include_router(compatibility.router)
+app.include_router(recommendations.router)
 
 
 @app.exception_handler(Exception)

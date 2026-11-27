@@ -1,0 +1,307 @@
+
+<DetailComponentRow>:
+    adaptive_height: True
+    spacing: "8dp"
+
+    MDBoxLayout:
+        orientation: "vertical"
+        adaptive_height: True
+        spacing: "2dp"
+        size_hint_x: 0.7
+
+        MDLabel:
+            text: root.title
+            theme_text_color: "Secondary"
+            font_size: "12sp"
+            adaptive_height: True
+
+        MDLabel:
+            text: root.name
+            font_size: "14sp"
+            adaptive_height: True
+
+        MDLabel:
+            text: root.price_text
+            theme_text_color: "Secondary"
+            font_size: "12sp"
+            adaptive_height: True
+
+    MDIconButton:
+        icon: "swap-horizontal"
+        pos_hint: {"center_y": .5}
+        on_release: root.replace()
+
+
+<RecommendDetailScreen>:
+    md_bg_color: self.theme_cls.backgroundColor
+
+    MDBoxLayout:
+        orientation: "vertical"
+        spacing: "8dp"
+        padding: "16dp"
+
+        MDBoxLayout:
+            orientation: "horizontal"
+            adaptive_height: True
+            spacing: "8dp"
+
+            MDIconButton:
+                icon: "arrow-left"
+                pos_hint: {"center_y": .5}
+                on_release: app.back()
+
+            MDBoxLayout:
+                orientation: "vertical"
+                adaptive_height: True
+                spacing: "2dp"
+
+                MDLabel:
+                    text: root.title
+                    font_style: "Headline"
+                    adaptive_height: True
+
+                MDLabel:
+                    text: root.label
+                    theme_text_color: "Secondary"
+                    adaptive_height: True
+
+        MDScrollView:
+            do_scroll_x: False
+
+            MDBoxLayout:
+                orientation: "vertical"
+                spacing: "8dp"
+                padding: "0dp", "4dp"
+                adaptive_height: True
+
+                # Сводка
+                MDCard:
+                    style: "outlined"
+                    adaptive_height: True
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "8dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: root.summary
+                            font_size: "14sp"
+                            adaptive_height: True
+
+                        MDLabel:
+                            text: root.price_text
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDLabel:
+                            text: root.remaining_text
+                            theme_text_color: "Secondary"
+                            font_size: "13sp"
+                            adaptive_height: True
+
+                        MDBoxLayout:
+                            adaptive_height: True
+                            spacing: "4dp"
+
+                            MDIcon:
+                                icon: root.status_icon
+                                theme_text_color: "Custom"
+                                text_color: root.status_color
+                                size_hint: None, None
+                                size: "20dp", "20dp"
+                                pos_hint: {"center_y": .5}
+
+                            MDLabel:
+                                text: root.status_text
+                                theme_text_color: "Custom"
+                                text_color: root.status_color
+                                bold: True
+                                font_size: "13sp"
+                                adaptive_height: True
+
+                        MDLabel:
+                            id: performance_label
+                            text: ""
+                            theme_text_color: "Secondary"
+                            font_size: "12sp"
+                            adaptive_height: True
+
+                # Состав сборки
+                MDCard:
+                    style: "outlined"
+                    adaptive_height: True
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "8dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: "Комплектующие"
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDLabel:
+                            text: "Нажмите на стрелки, чтобы заменить деталь"
+                            theme_text_color: "Secondary"
+                            font_size: "12sp"
+                            adaptive_height: True
+
+                        MDBoxLayout:
+                            id: components_container
+                            orientation: "vertical"
+                            spacing: "8dp"
+                            adaptive_height: True
+
+                # Ключевые характеристики
+                MDCard:
+                    style: "outlined"
+                    adaptive_height: True
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "6dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: "Характеристики"
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDBoxLayout:
+                            id: specs_container
+                            orientation: "vertical"
+                            spacing: "4dp"
+                            adaptive_height: True
+
+                # Преимущества
+                MDCard:
+                    style: "outlined"
+                    adaptive_height: True
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "6dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: "Почему эта сборка"
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDLabel:
+                            text: root.pros_text
+                            font_size: "13sp"
+                            adaptive_height: True
+
+                # Недостатки
+                MDCard:
+                    style: "outlined"
+                    adaptive_height: True
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "6dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: "На что обратить внимание"
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDLabel:
+                            text: root.cons_text
+                            font_size: "13sp"
+                            adaptive_height: True
+
+                # Обоснование выбора
+                MDCard:
+                    style: "outlined"
+                    adaptive_height: True
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "6dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: "Как выбирались комплектующие"
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDLabel:
+                            text: root.reasoning_text
+                            font_size: "13sp"
+                            adaptive_height: True
+
+                # Совместимость
+                MDCard:
+                    style: "outlined"
+                    adaptive_height: True
+                    radius: "12dp"
+                    padding: "12dp"
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: "6dp"
+                        adaptive_height: True
+
+                        MDLabel:
+                            text: "Совместимость"
+                            font_style: "Title"
+                            adaptive_height: True
+
+                        MDLabel:
+                            text: root.compatibility_text
+                            font_size: "13sp"
+                            adaptive_height: True
+
+        MDButton:
+            style: "filled"
+            size_hint_y: None
+            height: "48dp"
+            disabled: root.saving
+            on_release: root.save_build()
+
+            MDButtonIcon:
+                icon: "content-save-outline"
+
+            MDButtonText:
+                text: "Сохранить в аккаунт" if not root.saving else "Сохраняем…"
+
+        MDBoxLayout:
+            adaptive_height: True
+            spacing: "8dp"
+
+            MDButton:
+                style: "tonal"
+                size_hint_x: 0.5
+                size_hint_y: None
+                height: "44dp"
+                on_release: root.open_constructor()
+
+                MDButtonText:
+                    text: "В конструктор"
+
+            MDButton:
+                style: "tonal"
+                size_hint_x: 0.5
+                size_hint_y: None
+                height: "44dp"
+                on_release: root.open_compare()
+
+                MDButtonText:
+                    text: "Сравнить"

@@ -211,3 +211,50 @@ class APIClient:
     def check_compatibility(self, components: dict[str, int]):
         data = {"components": components}
         return self._request("POST", "/compatibility/check", json=data)
+
+    # Recommendation endpoints
+    def generate_recommendations(self, budget: float, preferences: dict | None = None):
+        data = {"budget": budget}
+        if preferences:
+            data["preferences"] = preferences
+        return self._request("POST", "/recommendations/generate", json=data)
+
+    def get_replacement_alternatives(
+        self,
+        components: dict[str, int],
+        component_type: str,
+        scenario: str | None = None,
+        budget: float | None = None,
+        limit: int = 20,
+    ):
+        data = {
+            "components": components,
+            "component_type": component_type,
+            "limit": limit,
+        }
+        if scenario:
+            data["scenario"] = scenario
+        if budget is not None:
+            data["budget"] = budget
+        return self._request("POST", "/recommendations/alternatives", json=data)
+
+    def evaluate_recommended_build(
+        self,
+        components: dict[str, int],
+        scenario: str,
+        budget: float | None = None,
+    ):
+        data = {"components": components, "scenario": scenario}
+        if budget is not None:
+            data["budget"] = budget
+        return self._request("POST", "/recommendations/evaluate", json=data)
+
+    def compare_recommended_builds(
+        self,
+        builds: list[dict],
+        budget: float | None = None,
+    ):
+        data = {"builds": builds}
+        if budget is not None:
+            data["budget"] = budget
+        return self._request("POST", "/recommendations/compare", json=data)

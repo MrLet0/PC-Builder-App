@@ -7,21 +7,31 @@
         spacing: "8dp"
         padding: "16dp"
 
-        # Название экрана
+        # Название экрана и быстрый переход к подбору
         MDBoxLayout:
-            orientation: "vertical"
+            orientation: "horizontal"
             adaptive_height: True
-            spacing: "2dp"
+            spacing: "8dp"
 
-            MDLabel:
-                text: "Сборка"
-                font_style: "Headline"
+            MDBoxLayout:
+                orientation: "vertical"
                 adaptive_height: True
+                spacing: "2dp"
 
-            MDLabel:
-                text: "Выберите комплектующие для своего ПК"
-                theme_text_color: "Secondary"
-                adaptive_height: True
+                MDLabel:
+                    text: "Сборка"
+                    font_style: "Headline"
+                    adaptive_height: True
+
+                MDLabel:
+                    text: "Выберите комплектующие для своего ПК"
+                    theme_text_color: "Secondary"
+                    adaptive_height: True
+
+            MDIconButton:
+                icon: "auto-fix"
+                pos_hint: {"center_y": .5}
+                on_release: app.open_recommend_setup()
 
         # Название будущей сборки в аккаунте
         MDTextField:

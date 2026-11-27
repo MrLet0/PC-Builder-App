@@ -1,0 +1,152 @@
+
+<AlternativeCard>:
+    style: "outlined"
+    adaptive_height: True
+    radius: "12dp"
+    padding: "12dp"
+
+    MDBoxLayout:
+        orientation: "vertical"
+        spacing: "6dp"
+        adaptive_height: True
+
+        MDLabel:
+            text: root.title
+            bold: True
+            font_size: "14sp"
+            adaptive_height: True
+
+        MDLabel:
+            text: root.price_text
+            font_style: "Title"
+            adaptive_height: True
+
+        MDLabel:
+            text: root.delta_text
+            theme_text_color: "Secondary"
+            font_size: "12sp"
+            adaptive_height: True
+
+        MDBoxLayout:
+            adaptive_height: True
+            spacing: "4dp"
+
+            MDIcon:
+                icon: "check-circle-outline" if root.compatible else "alert-circle-outline"
+                theme_text_color: "Custom"
+                text_color: root.status_color
+                size_hint: None, None
+                size: "18dp", "18dp"
+                pos_hint: {"center_y": .5}
+
+            MDLabel:
+                text: root.status_text
+                theme_text_color: "Custom"
+                text_color: root.status_color
+                font_size: "12sp"
+                bold: True
+                adaptive_height: True
+
+        MDLabel:
+            text: root.notes_text
+            theme_text_color: "Secondary"
+            font_size: "12sp"
+            adaptive_height: True
+
+        MDButton:
+            style: "filled"
+            size_hint_y: None
+            height: "40dp"
+            disabled: not root.compatible or (root.screen.applying if root.screen else False)
+            on_release: root.apply()
+
+            MDButtonText:
+                text: "Заменить" if root.compatible else "Несовместимо"
+
+
+<RecommendReplaceScreen>:
+    md_bg_color: self.theme_cls.backgroundColor
+
+    MDBoxLayout:
+        orientation: "vertical"
+        spacing: "8dp"
+        padding: "16dp"
+
+        MDBoxLayout:
+            orientation: "horizontal"
+            adaptive_height: True
+            spacing: "8dp"
+
+            MDIconButton:
+                icon: "arrow-left"
+                pos_hint: {"center_y": .5}
+                on_release: app.back()
+
+            MDBoxLayout:
+                orientation: "vertical"
+                adaptive_height: True
+                spacing: "2dp"
+
+                MDLabel:
+                    text: root.title
+                    font_style: "Headline"
+                    adaptive_height: True
+
+                MDLabel:
+                    text: root.current_text
+                    theme_text_color: "Secondary"
+                    adaptive_height: True
+
+        MDLabel:
+            text: root.status
+            theme_text_color: "Secondary"
+            font_size: "13sp"
+            adaptive_height: True
+
+        MDLabel:
+            text: root.error
+            theme_text_color: "Error"
+            font_size: "13sp"
+            size_hint_y: None
+            height: self.texture_size[1] if self.text else 0
+
+        MDBoxLayout:
+            adaptive_height: True
+            spacing: "8dp"
+            opacity: 1 if root.loading else 0
+            size_hint_y: None
+            height: "40dp" if root.loading else 0
+
+            MDCircularProgressIndicator:
+                size_hint: None, None
+                size: "28dp", "28dp"
+                pos_hint: {"center_y": .5}
+                active: root.loading
+
+            MDLabel:
+                text: "Проверяем совместимость вариантов…"
+                theme_text_color: "Secondary"
+                font_size: "12sp"
+                adaptive_height: True
+                pos_hint: {"center_y": .5}
+
+        MDScrollView:
+            do_scroll_x: False
+
+            MDBoxLayout:
+                id: alternatives_container
+                orientation: "vertical"
+                spacing: "8dp"
+                padding: "0dp", "4dp"
+                adaptive_height: True
+
+        MDButton:
+            style: "elevated"
+            size_hint_y: None
+            height: "44dp" if root.error else 0
+            opacity: 1 if root.error else 0
+            disabled: not root.error
+            on_release: root.retry()
+
+            MDButtonText:
+                text: "Повторить"

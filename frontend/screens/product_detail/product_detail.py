@@ -140,8 +140,18 @@ class ProductDetailScreen(MDScreen):
 
     # ---------- Вспомогательные методы ----------
     def _spec_category(self) -> str:
-        if self.category == "cooler":
-            return "aio_cooler" if "radiator_size_mm" in self.item_data else "air_cooler"
+        # Каталог передаёт кулеры как "air-cooler"/"aio-cooler", а ключи
+        # характеристик и сборки — air_cooler/aio_cooler.
+        if self.category in ("cooler", "air-cooler", "aio-cooler"):
+            if self.category == "aio-cooler":
+                return "aio_cooler"
+            if self.category == "air-cooler":
+                return "air_cooler"
+            return (
+                "aio_cooler"
+                if "radiator_size_mm" in self.item_data
+                else "air_cooler"
+            )
         return self.category if self.category in SPEC_ORDER else ""
 
     def _format_price(self, price) -> str:
@@ -232,8 +242,15 @@ class ProductDetailScreen(MDScreen):
     def confirm_select(self):
         """Кнопка «Выбрать для сборки» на экране."""
         app = MDApp.get_running_app()
-        backend_key = self.category
-        if self.category == "cooler":
-            subtype = getattr(self, "_subtype", "")
-            backend_key = "aio_cooler" if subtype == "aio-cooler" else "air_cooler"
+        subtype = getattr(self, "_subtype", "")
+        # В каталоге кулеры приходят как "air-cooler"/"aio-cooler", а в сборке
+        # и в API они называются air_cooler/aio_cooler. Без этого перевода
+        # охлаждение не попадало в сборку.
+        backend_key = {
+            "air-cooler": "air_cooler",
+            "aio-cooler": "aio_cooler",
+            "cooler": (
+                "aio_cooler" if subtype == "aio-cooler" else "air_cooler"
+            ),
+        }.get(self.category, self.category)
         app.select_component(backend_key, self.item_data)
