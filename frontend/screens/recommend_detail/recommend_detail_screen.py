@@ -1,6 +1,7 @@
 """Подробности подобранной сборки: состав, оценки, сохранение."""
 
 from threading import Thread
+import requests
 
 from kivy.clock import Clock
 from kivy.properties import (
@@ -202,7 +203,22 @@ class RecommendDetailScreen(MDScreen):
     def _save_worker(self, client, name, description, components):
         try:
             saved = client.create_build(name, description, components)
+        except requests.exceptions.HTTPError as exc:
+            status_code = getattr(exc.response, "status_code", None)
+            detail = ""
+            if exc.response is not None:
+                try:
+                    detail = exc.response.json().get("detail", "")
+                except ValueError:
+                    detail = exc.response.text[:200]
+            error_msg = f"Ошибка {status_code}: {detail or str(exc)}"
+            print(f"Save build failed: {error_msg}")
+            Clock.schedule_once(
+                lambda dt: self._on_saved(None, error_msg), 0
+            )
+            return
         except Exception as exc:
+            print(f"Save build failed: {exc}")
             Clock.schedule_once(
                 lambda dt: self._on_saved(None, str(exc)), 0
             )

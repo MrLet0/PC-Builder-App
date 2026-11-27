@@ -1,4 +1,5 @@
 from datetime import datetime
+import requests
 
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
@@ -360,10 +361,28 @@ class BuildScreen(MDScreen):
             component_id = item.get("id")
             if component_id is None:
                 continue
+            component_type = self.selected_types.get(key, key)
+            # Валидация: component_type должен соответствовать ожидаемому паттерну
+            valid_types = {"cpu", "gpu", "motherboard", "ram", "storage", "psu", "case",
+                          "air_cooler", "aio_cooler"}
+            if component_type not in valid_types:
+                # Фолбэк: пробуем определить тип из ключа
+                if key == "cooler":
+                    component_type = "air_cooler"  # дефолт
             components.append({
-                "component_type": self.selected_types.get(key, key),
+                "component_type": component_type,
                 "component_id": int(component_id),
             })
+        # Проверка на дубликаты типов
+        types = [c["component_type"] for c in components]
+        if len(types) != len(set(types)):
+            # Логируем для отладки
+            from collections import Counter
+            dupes = [t for t, count in Counter(types).items() if count > 1]
+            print(f"WARNING: Duplicate component types in payload: {dupes}")
+        # Проверка на оба типа кулеров
+        if "air_cooler" in types and "aio_cooler" in types:
+            print("WARNING: Both air_cooler and aio_cooler in payload")
         return components
 
     def save_to_account(self):
@@ -406,7 +425,20 @@ class BuildScreen(MDScreen):
                     description=None,
                     components=components,
                 )
+        except requests.exceptions.HTTPError as e:
+            status_code = getattr(e.response, "status_code", None)
+            detail = ""
+            if e.response is not None:
+                try:
+                    detail = e.response.json().get("detail", "")
+                except ValueError:
+                    detail = e.response.text[:200]
+            error_msg = f"Ошибка {status_code}: {detail or str(e)}"
+            print(f"Save build failed: {error_msg}")
+            self.notify(f"Не удалось сохранить сборку: {error_msg}")
+            return
         except Exception as e:
+            print(f"Save build failed: {e}")
             self.notify(f"Не удалось сохранить сборку: {e}")
             return
 
