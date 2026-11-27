@@ -47,7 +47,7 @@
                     style: "outlined"
                     adaptive_height: True
                     radius: "12dp"
-                    padding: "12dp"
+                    padding: "12dp", "12dp", "12dp", "24dp"
 
                     MDBoxLayout:
                         orientation: "vertical"
@@ -106,50 +106,62 @@
                         MDBoxLayout:
                             adaptive_height: True
                             spacing: "8dp"
+                            # Адаптивные кнопки: на узких экранах переносятся на новую строку
+                            # используем обертку с do_layout и size_hint_x
+                            MDBoxLayout:
+                                id: cpu_button_row
+                                adaptive_height: True
+                                spacing: "8dp"
+                                orientation: "horizontal"
 
-                            MDButton:
-                                style: "filled" if not root.cpu_brand else "outlined"
-                                size_hint: None, None
-                                size: "96dp", "40dp"
-                                on_release: root.choose_cpu_brand("")
+                                MDButton:
+                                    style: "filled" if not root.cpu_brand else "outlined"
+                                    size_hint: None, None
+                                    size: "96dp", "40dp"
+                                    on_release: root.choose_cpu_brand("")
 
-                                MDButtonText:
-                                    text: "Любой"
-                                    font_size: "13sp"
+                                    MDButtonText:
+                                        text: "Любой"
+                                        font_size: "13sp"
 
-                            MDButton:
-                                style: "filled" if root.cpu_brand == "Intel" else "outlined"
-                                size_hint: None, None
-                                size: "96dp", "40dp"
-                                on_release: root.choose_cpu_brand("Intel")
+                                MDButton:
+                                    style: "filled" if root.cpu_brand == "Intel" else "outlined"
+                                    size_hint: None, None
+                                    size: "96dp", "40dp"
+                                    on_release: root.choose_cpu_brand("Intel")
 
-                                MDButtonText:
-                                    text: "Intel"
-                                    font_size: "13sp"
+                                    MDButtonText:
+                                        text: "Intel"
+                                        font_size: "13sp"
 
-                            MDButton:
-                                style: "filled" if root.cpu_brand == "AMD" else "outlined"
-                                size_hint: None, None
-                                size: "96dp", "40dp"
-                                on_release: root.choose_cpu_brand("AMD")
+                                MDButton:
+                                    style: "filled" if root.cpu_brand == "AMD" else "outlined"
+                                    size_hint: None, None
+                                    size: "96dp", "40dp"
+                                    on_release: root.choose_cpu_brand("AMD")
 
-                                MDButtonText:
-                                    text: "AMD"
-                                    font_size: "13sp"
+                                    MDButtonText:
+                                        text: "AMD"
+                                        font_size: "13sp"
 
                         # Видеокарта
                         MDLabel:
                             text: "Видеокарта"
                             adaptive_height: True
 
-                        MDBoxLayout:
+                        # 4 кнопки -> GridLayout 2x2 для адаптивности
+                        MDGridLayout:
+                            id: gpu_button_grid
+                            cols: 2
                             adaptive_height: True
                             spacing: "8dp"
+                            padding: "0dp"
+                            row_force_default: True
+                            row_default_height: "40dp"
+                            col_force_default: False
 
                             MDButton:
                                 style: "filled" if not root.gpu_brand else "outlined"
-                                size_hint: None, None
-                                size: "70dp", "40dp"
                                 on_release: root.choose_gpu_brand("")
 
                                 MDButtonText:
@@ -158,8 +170,6 @@
 
                             MDButton:
                                 style: "filled" if root.gpu_brand == "NVIDIA" else "outlined"
-                                size_hint: None, None
-                                size: "70dp", "40dp"
                                 on_release: root.choose_gpu_brand("NVIDIA")
 
                                 MDButtonText:
@@ -168,8 +178,6 @@
 
                             MDButton:
                                 style: "filled" if root.gpu_brand == "AMD" else "outlined"
-                                size_hint: None, None
-                                size: "70dp", "40dp"
                                 on_release: root.choose_gpu_brand("AMD")
 
                                 MDButtonText:
@@ -178,8 +186,6 @@
 
                             MDButton:
                                 style: "filled" if root.gpu_brand == "Intel" else "outlined"
-                                size_hint: None, None
-                                size: "70dp", "40dp"
                                 on_release: root.choose_gpu_brand("Intel")
 
                                 MDButtonText:
@@ -238,35 +244,41 @@
                             adaptive_height: True
                             spacing: "8dp"
 
-                            MDButton:
-                                style: "filled" if root.cooler_type == "any" else "outlined"
-                                size_hint: None, None
-                                size: "88dp", "40dp"
-                                on_release: root.choose_cooler("any")
+                            MDBoxLayout:
+                                id: cooler_button_row
+                                adaptive_height: True
+                                spacing: "8dp"
+                                orientation: "horizontal"
 
-                                MDButtonText:
-                                    text: "Любое"
-                                    font_size: "13sp"
+                                MDButton:
+                                    style: "filled" if root.cooler_type == "any" else "outlined"
+                                    size_hint: None, None
+                                    size: "88dp", "40dp"
+                                    on_release: root.choose_cooler("any")
 
-                            MDButton:
-                                style: "filled" if root.cooler_type == "air" else "outlined"
-                                size_hint: None, None
-                                size: "104dp", "40dp"
-                                on_release: root.choose_cooler("air")
+                                    MDButtonText:
+                                        text: "Любое"
+                                        font_size: "13sp"
 
-                                MDButtonText:
-                                    text: "Воздушное"
-                                    font_size: "13sp"
+                                MDButton:
+                                    style: "filled" if root.cooler_type == "air" else "outlined"
+                                    size_hint: None, None
+                                    size: "104dp", "40dp"
+                                    on_release: root.choose_cooler("air")
 
-                            MDButton:
-                                style: "filled" if root.cooler_type == "aio" else "outlined"
-                                size_hint: None, None
-                                size: "88dp", "40dp"
-                                on_release: root.choose_cooler("aio")
+                                    MDButtonText:
+                                        text: "Воздушное"
+                                        font_size: "13sp"
 
-                                MDButtonText:
-                                    text: "СЖО"
-                                    font_size: "13sp"
+                                MDButton:
+                                    style: "filled" if root.cooler_type == "aio" else "outlined"
+                                    size_hint: None, None
+                                    size: "88dp", "40dp"
+                                    on_release: root.choose_cooler("aio")
+
+                                    MDButtonText:
+                                        text: "СЖО"
+                                        font_size: "13sp"
 
                         # Форм-фактор платы
                         MDLabel:
@@ -277,25 +289,31 @@
                             adaptive_height: True
                             spacing: "8dp"
 
-                            MDButton:
-                                style: "filled" if not root.form_factor else "outlined"
-                                size_hint: None, None
-                                size: "96dp", "40dp"
-                                on_release: root.choose_form_factor("")
+                            MDBoxLayout:
+                                id: form_factor_button_row
+                                adaptive_height: True
+                                spacing: "8dp"
+                                orientation: "horizontal"
 
-                                MDButtonText:
-                                    text: "Любой"
-                                    font_size: "13sp"
+                                MDButton:
+                                    style: "filled" if not root.form_factor else "outlined"
+                                    size_hint: None, None
+                                    size: "96dp", "40dp"
+                                    on_release: root.choose_form_factor("")
 
-                            MDButton:
-                                style: "filled" if root.form_factor == "ATX" else "outlined"
-                                size_hint: None, None
-                                size: "96dp", "40dp"
-                                on_release: root.choose_form_factor("ATX")
+                                    MDButtonText:
+                                        text: "Любой"
+                                        font_size: "13sp"
 
-                                MDButtonText:
-                                    text: "ATX"
-                                    font_size: "13sp"
+                                MDButton:
+                                    style: "filled" if root.form_factor == "ATX" else "outlined"
+                                    size_hint: None, None
+                                    size: "96dp", "40dp"
+                                    on_release: root.choose_form_factor("ATX")
+
+                                    MDButtonText:
+                                        text: "ATX"
+                                        font_size: "13sp"
 
                 MDButton:
                     style: "filled"
